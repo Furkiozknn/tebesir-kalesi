@@ -1,0 +1,168 @@
+// Tebeşir Kalesi mantık testleri: node tests/test.js
+'use strict';
+const T = require('../mantik.js');
+let passed = 0, failed = 0;
+function ok(c, m) { if (!c) throw new Error(m); }
+function test(name, fn) {
+  try { fn(); passed++; console.log('GECTI  ' + name); }
+  catch (e) { failed++; console.log('KALDI  ' + name + ': ' + e.message); }
+}
+const IDLE = { mx: 0, my: 0, hit: false, draw: false };
+function solo(opts) {               // botsuz oyun: herkes elle sürülür
+  const g = new T.Game(Object.assign({ seed: 3, ctrl: ['oyuncu1', 'oyuncu2', 'oyuncu3', 'oyuncu4'] }, opts));
+  g.ballT = 999;                    // gülle gelmesin
+  return g;
+}
+function run(g, sec, inp) { for (let i = 0; i < sec * 60; i++) { g.step(1 / 60, inp ? inp(g) : null); g.drain(); } }
+function park(g, ids) { for (const i of ids) { const h = g.heroes[i]; h.x = 300 + i * 40; h.y = 120; h.vx = h.vy = 0; } }
+function straightPath(g, x0, x1, y, team) {
+  const pts = []; for (let x = x0; x <= x1; x += 14) pts.push({ x, y });
+  g.paths.push({ team: team || 0, owner: 0, pts, age: 0, live: false });
+}
+
+test('ayni_tohum_ayni_mac', () => {
+  const a = new T.Game({ seed: 9, ctrl: ['bot', 'bot', 'bot', 'bot'] }), b = new T.Game({ seed: 9, ctrl: ['bot', 'bot', 'bot', 'bot'] });
+  run(a, 40); run(b, 40);
+  ok(a.castleHp(0) === b.castleHp(0) && a.castleHp(1) === b.castleHp(1) && a.heroes[0].x === b.heroes[0].x, 'farkli');
+});
+
+test('yol_cizim_yonunde_hizlandirir', () => {
+  const g = solo(); park(g, [1, 2, 3]);
+  straightPath(g, 300, 1000, 400);
+  const h = g.heroes[0]; h.x = 320; h.y = 400; h.vx = 120; h.vy = 0;
+  run(g, 1.2, () => [IDLE, IDLE, IDLE, IDLE]);
+  ok(h.vx > 400, 'yolda hiz ' + h.vx.toFixed(0));
+  const g2 = solo(); park(g2, [1, 2, 3]);
+  const h2 = g2.heroes[0]; h2.x = 320; h2.y = 400; h2.vx = 120;
+  run(g2, 1.2, () => [IDLE, IDLE, IDLE, IDLE]);
+  ok(Math.abs(h2.vx) < 30, 'yolsuz duruyor ' + h2.vx.toFixed(0));
+});
+
+test('yol_iki_yonde_acik_ters_yon_zayif', () => {
+  const g = solo(); park(g, [0, 1, 3]);
+  straightPath(g, 300, 1000, 400, 0);        // mavinin yolu, sağa çizildi
+  const e = g.heroes[2]; e.x = 980; e.y = 400; e.vx = -120; e.vy = 0;   // kırmızı ters yönde
+  run(g, 1.0, () => [IDLE, IDLE, IDLE, IDLE]);
+  ok(e.vx < -150, 'ters yonde de kayar ' + e.vx.toFixed(0));
+  const g2 = solo(); park(g2, [0, 1, 3]);
+  straightPath(g2, 300, 1000, 400, 0);
+  const f = g2.heroes[2]; f.x = 320; f.y = 400; f.vx = 120;
+  run(g2, 1.0, () => [IDLE, IDLE, IDLE, IDLE]);
+  ok(f.vx > -e.vx, 'cizim yonu daha hizli');
+});
+
+test('yolda_duran_kaymaz', () => {
+  const g = solo(); park(g, [1, 2, 3]);
+  straightPath(g, 300, 1000, 400);
+  const h = g.heroes[0]; h.x = 600; h.y = 400; h.vx = h.vy = 0;
+  run(g, 1, () => [IDLE, IDLE, IDLE, IDLE]);
+  ok(Math.abs(h.x - 600) < 1, 'kaydi');
+});
+
+test('dost_da_kayar', () => {
+  const g = solo(); park(g, [0, 2, 3]);
+  straightPath(g, 300, 1000, 400, 0);
+  const d = g.heroes[1]; d.x = 320; d.y = 400; d.vx = 120;
+  run(g, 1, () => [IDLE, IDLE, IDLE, IDLE]);
+  ok(d.vx > 300, 'dost kaymadi');
+});
+
+test('tebesir_harcanir_ve_dolar', () => {
+  const g = solo(); park(g, [1, 2, 3]);
+  const h = g.heroes[0]; h.x = 300; h.y = 400;
+  run(g, 1.0, () => [{ mx: 1, my: 0, draw: true }, IDLE, IDLE, IDLE]);
+  ok(h.ink < T.INK.max - 150 && g.paths.length === 1 && g.paths[0].pts.length > 10, 'cizim yok');
+  const used = h.ink;
+  run(g, 0.2, () => [IDLE, IDLE, IDLE, IDLE]);
+  ok(g.paths[0].live === false, 'cizim bitmedi');
+  run(g, 2, () => [IDLE, IDLE, IDLE, IDLE]);
+  ok(h.ink > used + 80, 'dolmadi');
+  run(g, T.PATH.life, () => [IDLE, IDLE, IDLE, IDLE]);
+  ok(g.paths.length === 0, 'yol silinmedi');
+});
+
+test('tebesir_bitince_cizim_durur', () => {
+  const g = solo(); park(g, [1, 2, 3]);
+  const h = g.heroes[0]; h.x = 100; h.y = 200; h.ink = 60;
+  run(g, 2, () => [{ mx: 1, my: 0, draw: true }, IDLE, IDLE, IDLE]);
+  const total = g.paths.reduce((a, p) => a + p.pts.length, 0);
+  ok(total <= 7, 'fazla nokta ' + total);
+});
+
+test('dosta_vurus_yok_dusmana_var', () => {
+  const g = solo();
+  const a = g.heroes[0], f = g.heroes[1], e = g.heroes[2];
+  a.x = 500; a.y = 300; a.face = 0; f.x = 545; f.y = 300; e.x = 500; e.y = 600;
+  g.step(1 / 60, [{ hit: true }, IDLE, IDLE, IDLE]);
+  ok(f.hp === T.HERO.hp, 'dost hasar aldi');
+  e.x = 545; e.y = 300; f.x = 300; f.y = 600; a.cd = 0;
+  g.step(1 / 60, [{ hit: true }, IDLE, IDLE, IDLE]);
+  ok(e.hp === T.HERO.hp - 1, 'dusman hasar almadi');
+});
+
+test('nakavt_ve_dogma', () => {
+  const g = solo(); const e = g.heroes[2];
+  e.hp = 1; e.x = 545; e.y = 300; const a = g.heroes[0]; a.x = 500; a.y = 300; a.face = 0;
+  g.step(1 / 60, [{ hit: true }, IDLE, IDLE, IDLE]);
+  ok(e.dead > 0, 'olmedi');
+  run(g, T.HERO.respawn + 0.1, () => [IDLE, IDLE, IDLE, IDLE]);
+  ok(e.dead <= 0 && e.hp === T.HERO.hp && e.x > 1000, 'dogmadi');
+});
+
+test('gulle_kaleyi_yikar', () => {
+  const g = solo(); park(g, [0, 1, 2, 3]);
+  const r = T.castleRect(1);
+  g.ball = { x: r.x - 200, y: T.CY, vx: 600, vy: 0, r: T.BALL.r, last: 0, lastId: 0, spin: 0 };
+  const before = g.castleHp(1);
+  run(g, 1, () => [IDLE, IDLE, IDLE, IDLE]);
+  ok(g.castleHp(1) < before - 2 && g.ball === null, 'hasar yok');
+  ok(g.heroes[0].stats.castleDmg >= 3, 'istatistik');
+});
+
+test('yavas_gulle_hasar_vermez', () => {
+  const g = solo(); park(g, [0, 1, 2, 3]);
+  const r = T.castleRect(1);
+  g.ball = { x: r.x - 60, y: T.CY, vx: 120, vy: 0, r: T.BALL.r, last: 0, lastId: 0, spin: 0 };
+  run(g, 1.5, () => [IDLE, IDLE, IDLE, IDLE]);
+  ok(g.castleHp(1) === g.castleMax() && g.ball !== null, 'yavas gulle hasar verdi');
+});
+
+test('yikim_mac_biter', () => {
+  const g = solo();
+  g.castles[1].seg = [0, 0, 0, 1];
+  g.damageCastle(1, T.CY, 3, null);
+  g.step(1 / 60, null);
+  ok(g.state === 'over' && g.winner === 0 && g.why === 'yikim', 'bitmedi');
+});
+
+test('sure_bitince_can_karsilastirilir_ve_uzatma', () => {
+  const g = solo(); g.left = 0.01;
+  g.step(1 / 60, null);
+  ok(g.overtime && g.state === 'play', 'uzatma yok');
+  g.castles[0].seg[0] -= 1; g.left = 0.01;
+  g.step(1 / 60, null);
+  ok(g.state === 'over' && g.winner === 1 && g.why === 'sure', 'kazanan yanlis');
+});
+
+test('bot_maclari_saglam', () => {
+  for (let s = 1; s <= 12; s++) {
+    const g = new T.Game({ seed: s, ctrl: ['bot', 'bot', 'bot', 'bot'], skill: [s % 3, 1, 2, s % 2] });
+    let n = 0; while (g.state === 'play' && n < 60 * 260) { g.step(1 / 60); g.drain(); n++; }
+    ok(g.state === 'over', 'bitmedi ' + s);
+    for (const h of g.heroes) ok(isFinite(h.x) && isFinite(h.y) && h.x >= T.F.x0 && h.x <= T.F.x1, 'konum bozuk ' + s);
+  }
+});
+
+test('yol_kullanan_bot_takimi_avantajli', () => {
+  let w = 0, l = 0;
+  for (let s = 1; s <= 40; s++) {
+    const g = new T.Game({ seed: s, ctrl: ['bot', 'bot', 'bot', 'bot'] });
+    g.bots[2].usePaths = 0; g.bots[3].usePaths = 0;
+    let n = 0; while (g.state === 'play' && n < 60 * 260) { g.step(1 / 60); g.drain(); n++; }
+    if (g.winner === 0) w++; else if (g.winner === 1) l++;
+  }
+  ok(w > l, 'yol kullanan ' + w + '-' + l);
+});
+
+console.log(`SONUC: ${passed} gecti, ${failed} kaldi`);
+process.exit(failed ? 1 : 0);

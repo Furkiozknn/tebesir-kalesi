@@ -1,0 +1,65 @@
+# Tebeşir Kalesi
+
+Tahtaya yol çiz, gülleyi kaydır, kaleyi yık. Üstten görünümlü 2'ye 2 arena oyunu; bir maç 3 dakika sürer.
+Tek kişi botlarla ya da iki kişi tek klavyede oynanır.
+
+A top-down 2v2 arena game on a chalkboard: draw chalk roads that make everyone slide (friends, foes and the
+cannonball) and knock down the enemy castle. Solo with bots or two players on one keyboard. Plain HTML5 Canvas
+and JavaScript, no dependencies.
+
+**Oyna / Play:** https://furkiozknn.github.io/tebesir-kalesi/ · [itch.io](https://furkiozknn.itch.io/tebesir-kalesi)
+
+![Tebeşir Kalesi](yayin-gorsel/afis.png)
+
+## Nasıl oynanır
+
+- Ortada doğan gülleyi karşı kaleye vur: hızlı çarpan gülle burçları yıkar. Dört burcu yıkan kazanır; süre biterse sağlam kalan kale kazanır.
+- **Yol tuşunu basılı tutunca arkanda tebeşir yol kalır.** Yolun üstündeki herkes kayar: sen, takım arkadaşın, rakip ve gülle. Çizdiğin yönde hızlı, ters yönde yavaş ama kaygan.
+- Kaleye açtığın otoyolu rakip de kullanır. Tebeşir sınırlıdır, yol 14 saniyede silinir.
+- Kahramanın 3 canı var; nakavt olan 3 saniye sonra kendi kalesinde doğar.
+
+## Kontroller
+
+| Eylem | 1. oyuncu | 2. oyuncu | Oyun kolu |
+|---|---|---|---|
+| Yürü | W A S D | Ok tuşları ya da I J K L | Sol çubuk |
+| Vur | F ya da Boşluk | Enter ya da O | A / X |
+| Yol çiz (basılı tut) | G ya da Sol Shift | Sağ Shift ya da U | RB / B |
+| Duraklat | Esc | Esc | |
+
+Tek oyunculu modda ok tuşları da 1. oyuncuyu yürütür.
+
+## Modlar
+
+- **Tek oyuncu:** sen ve bir bot, iki bota karşı
+- **Birlikte:** iki kişi aynı takımda
+- **Karşı karşıya:** iki kişi karşı takımlarda, yanlarında birer bot
+- **İzle:** botlar oynar
+- Üç zorluk: Kolay, Normal, Zor
+
+## Yerelde çalıştırma
+
+```
+python -m http.server 8767 --bind 127.0.0.1
+```
+
+Sonra tarayıcıda `http://127.0.0.1:8767/` adresini aç. Testler: `node tests/test.js`
+
+## Yapı
+
+- `mantik.js`: oyun kuralları ve botlar (girdiden ve çizimden bağımsız, tohumlu)
+- `oyun.js`: çizim, ses, girdi, kayıt
+- `tests/`, `tools/`: testler, oyuncu profilleri, ölçüm ve ekran görüntüsü araçları
+- `DURUM.md`: durum, `DEGERLENDIRME.md`: oyuncu profilleriyle değerlendirme, `REKABET.md`: rakip incelemesi
+
+## Bilinen eksikler
+
+Prototip. Tek arena var, çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla ve telefonda denenmedi.
+
+## Sürüm
+
+- `v0.1.0`: ilk oynanabilir prototip.
+
+## Lisans
+
+MIT. Bkz. [LICENSE](LICENSE).
