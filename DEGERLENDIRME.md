@@ -63,9 +63,9 @@ Rakipler ve kaynaklar `REKABET.md` dosyasında: Line War, CastleStorm, KnightOut
 - Gerilim ve nefes sırası, gülle doğuşuyla (her kırılmadan 3.5 sn sonra) oluşuyor.
 
 ## Çözülmemiş
-- İçerik: tek arena, tek gülle; kalıcı ilerleme yok. İlk prototipte bilerek dar tutuldu.
+- İçerik: 0.2'de 3 arena ve öğretici geldi. Hâlâ tek gülle; kalıcı ilerleme yok.
 - Müzik yok.
-- Bot yolu yalnız gülle hattı için çiziyor; savunma amaçlı yol (gülleyi saptırmak) kullanmıyor.
+- Bot yolu yalnız gülle hattı için çiziyor. Savunma yolu 0.2'de denendi ve ölçüldü: tekmeden kötü, geri alındı (DURUM.md).
 
 ## Yapılmayan testler
 - İnsan oyuncuyla his testi ve iki kişinin tek klavyede gerçek denemesi (Chrome uzantısı bu oturumda bağlı değildi).

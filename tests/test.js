@@ -164,5 +164,30 @@ test('yol_kullanan_bot_takimi_avantajli', () => {
   ok(w > l, 'yol kullanan ' + w + '-' + l);
 });
 
+test('arenalar_simetrik_ve_gulle_yeri_bos', () => {
+  for (const a of T.ARENAS) {
+    for (const k of a.rocks) {
+      ok(a.rocks.some(m => Math.abs(m.x - (1280 - k.x)) < 0.01 && Math.abs(m.y - (2 * T.CY - k.y)) < 0.01 && m.r === k.r), a.ad + ' simetrik degil');
+      ok(T.len(k.x - 640, Math.max(0, Math.abs(k.y - T.CY) - 60)) > k.r + T.BALL.r, a.ad + ' gulle dogma yerinde kaya');
+    }
+  }
+});
+
+test('arena_kayasi_carpisir', () => {
+  const g = new T.Game({ seed: 3, ctrl: ['oyuncu1', 'bos', 'bos', 'bos'], arena: 2 });
+  const k = g.rocks[0], h = g.heroes[0];
+  h.x = k.x - k.r - 40; h.y = k.y;
+  for (let i = 0; i < 90; i++) g.step(1 / 60, [{ mx: 1, my: 0 }]);
+  ok(T.len(h.x - k.x, h.y - k.y) >= k.r + h.r - 0.5, 'kayanin icine girdi');
+});
+
+test('arenalarda_bot_maclari_biter', () => {
+  for (const arena of [1, 2]) for (let s = 1; s <= 3; s++) {
+    const g = new T.Game({ seed: s, ctrl: ['bot', 'bot', 'bot', 'bot'], arena });
+    let n = 0; while (g.state === 'play' && n < 60 * 300) { g.step(1 / 60); g.drain(); n++; }
+    ok(g.state === 'over', 'bitmedi');
+  }
+});
+
 console.log(`SONUC: ${passed} gecti, ${failed} kaldi`);
 process.exit(failed ? 1 : 0);

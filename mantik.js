@@ -12,7 +12,13 @@
   const CY = (F.y0 + F.y1) / 2;
   const CASTLE = { w: 84, h: 236, seg: 4, segHp: 9 };        // kale: 4 burç, burç başı 9 can
   const CASTLE_X = [F.x0 + 18, F.x1 - 18 - CASTLE.w];        // sol kenar x
-  const ROCKS = [{ x: 640, y: CY - 178, r: 34 }, { x: 640, y: CY + 178, r: 34 }];
+  // arenalar: kayalar noktaya göre simetrik (iki takıma adil); gülle ortada (640, CY±60) doğar, orası boş kalır
+  const ARENAS = [
+    { id: 'kayalik', ad: 'Kayalık', rocks: [{ x: 640, y: CY - 178, r: 34 }, { x: 640, y: CY + 178, r: 34 }] },
+    { id: 'gecit', ad: 'Geçit', rocks: [{ x: 640, y: CY - 124, r: 24 }, { x: 640, y: CY + 124, r: 24 }, { x: 640, y: CY - 252, r: 30 }, { x: 640, y: CY + 252, r: 30 }] },
+    { id: 'daginik', ad: 'Dağınık', rocks: [{ x: 480, y: CY - 150, r: 32 }, { x: 800, y: CY + 150, r: 32 }, { x: 430, y: CY + 175, r: 26 }, { x: 850, y: CY - 175, r: 26 }] },
+  ];
+  const ROCKS = ARENAS[0].rocks;
   const HERO = { r: 17, speed: 215, accel: 11, hp: 3, respawn: 3.0, hitCd: 0.38, hitRange: 50, hitArc: 1.0, knock: 380, iframes: 0.6, castleCd: 1.0 };   // castleCd: kaleye yakın vuruş arası
   const INK = { max: 520, regen: 46, step: 14 };              // tebeşir: piksel cinsinden yol uzunluğu
   const PATH = { w: 24, life: 14, push: 950, maxV: 540, ctrl: 0.22, friction: 0.35, rev: 0.35 };   // rev: çizim yönünün tersine itme oranı
@@ -49,6 +55,7 @@
       this.ctrl = opts.ctrl || ['oyuncu1', 'bot', 'bot', 'bot'];
       this.skill = opts.skill || [1, 1, 1, 1];
       this.pathsOn = opts.paths !== false;
+      this.arena = ARENAS[opts.arena] ? opts.arena : 0; this.rocks = ARENAS[this.arena].rocks;
       this.time = 0; this.left = MATCH; this.overtime = false;
       this.state = 'play';               // play | over
       this.winner = -1;
@@ -310,7 +317,7 @@
       if (o.x > F.x1 - r) { o.x = F.x1 - r; if (o.vx > 0) { o.vx = -o.vx * bounce; if (isBall) this.emit('wall', { x: o.x, y: o.y }); } }
       if (o.y < F.y0 + r) { o.y = F.y0 + r; if (o.vy < 0) { o.vy = -o.vy * bounce; if (isBall) this.emit('wall', { x: o.x, y: o.y }); } }
       if (o.y > F.y1 - r) { o.y = F.y1 - r; if (o.vy > 0) { o.vy = -o.vy * bounce; if (isBall) this.emit('wall', { x: o.x, y: o.y }); } }
-      for (const k of ROCKS) {
+      for (const k of this.rocks) {
         const dx = o.x - k.x, dy = o.y - k.y, d = len(dx, dy), m = r + k.r;
         if (d < m && d > 0) {
           const nx = dx / d, ny = dy / d;
@@ -491,5 +498,5 @@
     }
   }
 
-  return { W, H, F, CY, CASTLE, CASTLE_X, ROCKS, HERO, INK, PATH, BALL, MATCH, OVERTIME, Game, Bot, castleRect, mulberry32, len, clamp };
+  return { W, H, F, CY, CASTLE, CASTLE_X, ROCKS, ARENAS, HERO, INK, PATH, BALL, MATCH, OVERTIME, Game, Bot, castleRect, mulberry32, len, clamp };
 }));

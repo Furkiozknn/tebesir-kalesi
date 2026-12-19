@@ -30,7 +30,7 @@ const params = new URLSearchParams(location.search);
 // ------------------------------------------------------------------ kayıt
 const SAVE_KEY = 'tebesir_v1';
 function loadSave() {
-  const d = { zorluk: 1, ses: true, oynanan: 0, galibiyet: 0, ilk: true };
+  const d = { zorluk: 1, ses: true, oynanan: 0, galibiyet: 0, ilk: true, arena: 3 };   // arena 3 = karışık
   try { const j = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); if (j && typeof j === 'object') Object.assign(d, j); } catch (e) { /* bozuk kayıt: varsayılan */ }
   d.zorluk = [0, 1, 2].includes(d.zorluk) ? d.zorluk : 1;
   return d;
@@ -167,24 +167,35 @@ const MODES = [
   { id: 'tek', ad: 'Tek oyuncu', acik: 'sen + bot takım arkadaşı, 2 bota karşı' },
   { id: 'birlikte', ad: 'Birlikte', acik: 'iki kişi aynı takımda, 2 bota karşı' },
   { id: 'karsi', ad: 'Karşı karşıya', acik: 'iki kişi karşı takımlarda, yanında birer bot' },
+  { id: 'ogretici', ad: 'Öğretici', acik: '1 dakikada yürü, vur, yol çiz, gülleyi kaleye gönder' },
   { id: 'izle', ad: 'İzle', acik: 'dört bot oynar' },
 ];
+const ARENA_AD = () => save.arena === 3 ? 'Karışık' : T.ARENAS[save.arena].ad;
 const MENU = MODES.map(m => ({ id: m.id, label: () => m.ad, desc: m.acik })).concat([
   { id: 'zorluk', label: () => 'Zorluk: ' + ['Kolay', 'Normal', 'Zor'][save.zorluk], desc: 'rakip botların tepkisi ve nişanı' },
+  { id: 'arena', label: () => 'Arena: ' + ARENA_AD(), desc: 'Kayalık: iki kaya · Geçit: ortada kaya duvarı · Dağınık: yan kayalar · Karışık: her maç başka' },
   { id: 'ses', label: () => 'Ses: ' + (save.ses ? 'Açık' : 'Kapalı'), desc: '' },
   { id: 'yardim', label: () => 'Nasıl oynanır', desc: '' },
 ]);
 
+if (save.ilk) app.sel = MENU.findIndex(m => m.id === 'ogretici');   // ilk açılışta öğretici seçili gelir
 function newGame(mode, seed) {
   app.mode = mode;
   const zor = save.zorluk;
-  const ctrl = { tek: ['oyuncu1', 'bot', 'bot', 'bot'], birlikte: ['oyuncu1', 'oyuncu2', 'bot', 'bot'], karsi: ['oyuncu1', 'bot', 'oyuncu2', 'bot'], izle: ['bot', 'bot', 'bot', 'bot'] }[mode];
+  const ctrl = { tek: ['oyuncu1', 'bot', 'bot', 'bot'], birlikte: ['oyuncu1', 'oyuncu2', 'bot', 'bot'], karsi: ['oyuncu1', 'bot', 'oyuncu2', 'bot'], izle: ['bot', 'bot', 'bot', 'bot'], ogretici: ['oyuncu1', 'bos', 'bos', 'bos'] }[mode];
   const skill = mode === 'izle' ? [1, 1, 1, 1] : mode === 'karsi' ? [1, 1, 1, 1] : [1, 1, zor, zor];
-  app.game = new T.Game({ seed: seed || (Math.random() * 1e9) | 0, ctrl, skill });
+  const sd = seed || (Math.random() * 1e9) | 0;
+  const arena = mode === 'ogretici' ? 0 : params.has('arena') ? Number(params.get('arena')) : save.arena === 3 ? sd % 3 : save.arena;
+  app.game = new T.Game({ seed: sd, ctrl, skill, arena });
+  app.tut = null;
+  if (mode === 'ogretici') {             // kukla rakip ortada durur; saat işlemez
+    const d = app.game.heroes[2]; d.x = 820; d.y = T.CY - 170;
+    app.tut = { i: 0, t: 0, x: app.game.heroes[0].x, y: app.game.heroes[0].y, dist: 0, done: false };
+  }
   app.view = { heroes: app.game.heroes.map(() => ({ trail: [], flash: 0, swingA: 0 })), ballTrail: [] };
-  app.fx = []; app.shake = 0; app.hitstop = 0; app.count = mode === 'izle' ? 0.01 : 3.0; app.paused = false;
+  app.fx = []; app.shake = 0; app.hitstop = 0; app.count = mode === 'izle' ? 0.01 : mode === 'ogretici' ? 1.0 : 3.0; app.paused = false;
   app.screen = 'oyun'; app.endT = 0;
-  app.hints = save.ilk && mode !== 'izle' ? [
+  app.hints = save.ilk && mode !== 'izle' && mode !== 'ogretici' ? [
     { t: 3.5, s: 'Gülleyi karşı kaleye vur: hızlı gülle kaleyi yıkar.' },
     { t: 10, s: 'Yol tuşunu basılı tut: arkanda tebeşir yol kalır.' },
     { t: 17, s: 'Yol herkesi kaydırır: dostu, düşmanı, gülleyi. Çizdiğin yönde daha hızlı.' },
@@ -204,7 +215,7 @@ function anyKey(list) { return list.some(k => keys.has(k)); }
 function anyPress(list) { return list.some(k => pressed.has(k)); }
 function playerInput(n) {
   const b = BIND[n];
-  const solo = app.mode === 'tek';
+  const solo = app.mode === 'tek' || app.mode === 'ogretici';
   let mx = (anyKey(b.right) ? 1 : 0) - (anyKey(b.left) ? 1 : 0);
   let my = (anyKey(b.down) ? 1 : 0) - (anyKey(b.up) ? 1 : 0);
   let hit = anyPress(b.hit), draw = anyKey(b.draw);
@@ -236,7 +247,7 @@ window.addEventListener('keydown', e => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   keys.add(e.code); pressed.add(e.code);
-  uiKey(e.code);
+  if (uiKey(e.code)) pressed.delete(e.code);   // arayüzün kullandığı tuş oyunda vuruş sayılmaz
 });
 window.addEventListener('keyup', e => { keys.delete(e.code); });
 window.addEventListener('blur', () => { keys.clear(); if (app.screen === 'oyun' && app.game && app.game.state === 'play' && app.mode !== 'izle') app.paused = true; });
@@ -253,7 +264,7 @@ cv.addEventListener('mousemove', e => {
 });
 
 // ------------------------------------------------------------------ menü düzeni
-const MENU_X = 640, MENU_Y0 = 268, MENU_STEP = 50;
+const MENU_X = 640, MENU_Y0 = 250, MENU_STEP = 42;
 function menuHit(x, y) {
   for (let i = 0; i < MENU.length; i++) { const yy = MENU_Y0 + i * MENU_STEP; if (Math.abs(y - yy) < 21 && Math.abs(x - MENU_X) < 200) return i; }
   return -1;
@@ -262,6 +273,7 @@ function menuDo(i) {
   const m = MENU[i]; Audio.ui();
   if (MODES.some(x => x.id === m.id)) newGame(m.id);
   else if (m.id === 'zorluk') { save.zorluk = (save.zorluk + 1) % 3; writeSave(); }
+  else if (m.id === 'arena') { save.arena = (save.arena + 1) % 4; writeSave(); }
   else if (m.id === 'ses') { save.ses = !save.ses; writeSave(); Audio.apply(); }
   else if (m.id === 'yardim') app.screen = 'yardim';
 }
@@ -276,10 +288,11 @@ function uiKey(code) {
     const g = app.game;
     if (code === 'Escape' || code === 'KeyP') {
       if (g.state === 'over') { app.screen = 'menu'; return; }
-      if (app.mode === 'izle') { app.screen = 'menu'; return; }
-      app.paused = !app.paused; Audio.ui();
+      if (app.mode === 'izle' || (app.tut && app.tut.done)) { app.screen = 'menu'; return; }
+      app.paused = !app.paused; Audio.ui(); return true;
     } else if (app.paused && code === 'KeyM') { app.screen = 'menu'; app.paused = false; }
-    else if (app.paused && (code === 'Enter' || code === 'Space')) app.paused = false;
+    else if (app.paused && (code === 'Enter' || code === 'Space')) { app.paused = false; return true; }
+    else if (app.tut && app.tut.done && code === 'Enter') { newGame('tek'); return true; }
     else if (g.state === 'over' && app.endT > 0.8 && (code === 'Enter' || code === 'KeyR')) newGame(app.mode);
     else if (app.mode === 'izle' && !['ShiftLeft', 'ShiftRight'].includes(code) && !DEV) app.screen = 'menu';
   }
@@ -349,6 +362,37 @@ function onOver(e) {
   writeSave();
 }
 
+// ------------------------------------------------------------------ öğretici
+const TUT = [
+  { s: 'WASD ya da oklarla yürü.', ok: (g, h, t) => t.dist > 220 },
+  { s: 'Kırmızı kuklaya yaklaş, F ya da Boşluk ile vur.', ok: (g, h) => h.stats.hits >= 1 },
+  { s: 'G ya da Sol Shift basılı tutup yürü: arkanda tebeşir yol kalır.', ok: (g, h) => h.stats.inkUsed >= 220 },
+  { s: 'Yolun üstünde, çizdiğin yönde yürü: yol seni hızla taşır.', ok: (g, h) => h.stats.pathTime >= 0.8 },
+  { s: 'Ortadaki gülleye vur.', ok: (g, h) => h.stats.ballHits >= 1 },
+  { s: 'Gülleyi sağdaki kırmızı kaleye vur! İpucu: kaleye doğru yol çiz, gülleyi üstünden yolla.', ok: (g, h) => h.stats.castleDmg >= 1 },
+];
+function stepTutorial(dt) {
+  const t = app.tut, g = app.game, h = g.heroes[0];
+  g.left = T.MATCH;
+  t.dist += T.len(h.x - t.x, h.y - t.y); t.x = h.x; t.y = h.y; t.t += dt;
+  if (t.done) return;
+  if (TUT[t.i].ok(g, h, t) && t.t > 0.6) {
+    t.i++; t.t = 0; Audio.beep(true);
+    if (t.i >= TUT.length) { t.done = true; banner('HAZIRSIN!', PAL.yol, 2.5); }
+  }
+}
+function drawTutorial() {
+  const t = app.tut;
+  ctx.fillStyle = 'rgba(15,25,22,0.8)'; ctx.fillRect(170, 78, 940, 64);
+  chalkRect(170, 78, 940, 64, PAL.yol, 2, 520);
+  if (t.done) {
+    text('Öğretici bitti. Enter: tek oyunculu maç  ·  Esc: menü', 640, 110, 20, PAL.yol);
+    return;
+  }
+  text(`Adım ${t.i + 1}/${TUT.length}`, 196, 110, 16, PAL.soluk, 'left');
+  text(TUT[t.i].s, 680, 110, TUT[t.i].s.length > 60 ? 17 : 20, PAL.tebesir);
+}
+
 // ------------------------------------------------------------------ güncelle
 const DEV = params.has('demo') || params.has('sahne') || params.has('ileri');
 function update(dt) {
@@ -374,6 +418,7 @@ function update(dt) {
   pressed.clear();
   g.step(dt, inputs);
   handleEvents();
+  if (app.tut) stepTutorial(dt);
   // izler
   g.heroes.forEach((h, i) => {
     const v = app.view.heroes[i];
@@ -396,8 +441,9 @@ function drawField() {
   chalkLine([[640, F.y0 + 6], [640, F.y1 - 6]], 'rgba(238,234,223,0.25)', 2, 13, false, 0.6);
   ctx.setLineDash([]);
   chalkCircle(640, CY, 70, 'rgba(238,234,223,0.2)', 2, 17);
-  for (let i = 0; i < T.ROCKS.length; i++) {
-    const k = T.ROCKS[i];
+  const rocks = app.game ? app.game.rocks : T.ROCKS;
+  for (let i = 0; i < rocks.length; i++) {
+    const k = rocks[i];
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.arc(k.x + 4, k.y + 6, k.r, 0, 7); ctx.fill();
     ctx.fillStyle = '#34493f'; ctx.beginPath(); ctx.arc(k.x, k.y, k.r, 0, 7); ctx.fill();
     ctx.save(); ctx.beginPath(); ctx.arc(k.x, k.y, k.r, 0, 7); ctx.clip(); hatch(k.x - k.r, k.y - k.r, k.r * 2, k.r * 2, PAL.kaya, 9, 30 + i, 0.6); ctx.restore();
@@ -569,6 +615,7 @@ function drawHud() {
   hpBar(W - 470, 30, 300, 1, 'right');
   const s = Math.max(0, Math.ceil(g.left));
   const mm = Math.floor(s / 60), ss = String(s % 60).padStart(2, '0');
+  if (app.tut) { text('ÖĞRETİCİ', 640, 34, 26, PAL.yol); return; }
   text(`${mm}:${ss}`, 640, 34, 34, g.left < 20 ? PAL.yol : PAL.tebesir);
   if (g.overtime) text('UZATMA', 640, 60, 14, PAL.yol);
 }
@@ -578,6 +625,7 @@ function drawControlsHint() {
   if (app.game.time > 12 && !app.paused) return;
   const p1 = '1P: WASD · vur F/Boşluk · yol G/Sol Shift (basılı)';
   const p2 = '2P: Oklar/IJKL · vur Enter/O · yol Sağ Shift/U';
+  if (m === 'ogretici') return;
   if (m === 'tek') text('WASD/Oklar · vur F/Boşluk/Enter · yol G/Shift (basılı tut)', 640, H - 30, 15, PAL.soluk);
   else { text(p1, 330, H - 30, 14, PAL.takim[0]); text(p2, 950, H - 30, 14, m === 'karsi' ? PAL.takim[1] : PAL.takim[0]); }
 }
@@ -595,6 +643,7 @@ function drawGame() {
   drawHud();
   drawControlsHint();
   // ipuçları
+  if (app.tut && g.state === 'play') drawTutorial();
   const h = app.hints.find(x => x.t <= 0 && x.t > -6);
   if (h && g.state === 'play') {
     const a = Math.min(1, -h.t * 3, (6 + h.t) * 2);
@@ -662,7 +711,7 @@ function drawTitle(y, size) {
 function drawMenuScene() {
   // arkada sessiz bir demo maç
   if (!app.menuGame || app.menuGame.state !== 'play') {
-    app.menuGame = new T.Game({ seed: (Math.random() * 1e6) | 0, ctrl: ['bot', 'bot', 'bot', 'bot'], skill: [1, 1, 1, 1] });
+    app.menuGame = new T.Game({ seed: (Math.random() * 1e6) | 0, ctrl: ['bot', 'bot', 'bot', 'bot'], skill: [1, 1, 1, 1], arena: (Math.random() * 3) | 0 });
     app.menuView = null;
   }
   const real = app.game, realView = app.view;
@@ -746,7 +795,7 @@ function olcKare(ms, dt) {
 
 // ------------------------------------------------------------------ geliştirici parametreleri
 // ?demo=1 izle modu, ?mod=tek|birlikte|karsi|izle, ?tohum=N, ?ileri=sn (açılışta ileri sar), ?sahne=yardim|son, ?fps=1
-window.__tk = { app, T, newGame, get fps() { return app.fps; } };
+window.__tk = { app, T, newGame, MENU, get fps() { return app.fps; } };
 if (params.has('mod') || params.has('demo')) {
   newGame(params.get('mod') || 'izle', Number(params.get('tohum') || 7));
   if (params.has('demo')) { app.game.bots = app.game.heroes.map(h => new T.Bot(app.game, h, 1)); app.count = 0; }

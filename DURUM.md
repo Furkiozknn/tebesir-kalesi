@@ -2,7 +2,16 @@
 
 Çalışma adı: Kale Yıkma (BESINCI-GRUP madde 20). HTML5 Canvas + saf JavaScript; kurulum ve bağımlılık yok. Görsel ve ses tamamen kodla üretiliyor.
 
-- **Sürüm:** 0.1 (2026-12-18), ilk oynanabilir prototip.
+- **Sürüm:** 0.2 (2026-12-19): öğretici, 3 arena, arayüz tuşu düzeltmesi. 0.1 (2026-12-18): ilk oynanabilir prototip.
+- **0.2'de gelenler** (REKABET.md dersleri: "öğretici şart", "içerik az"):
+  - **Öğretici:** 6 adımlı kip. Adımlar: yürü, kuklaya vur, yol çiz, yolda kay, gülleye vur, gülleyi kaleye vur. Rakip yok, saat işlemez. İlk açılışta menüde öğretici seçili gelir; bitince Enter tek oyunculu maç açar. Kolay bot son adımı 20 denemenin 20'sinde 6–14 sn'de yaptı.
+  - **Arenalar:** Kayalık (eski), Geçit (ortada kaya duvarı), Dağınık (yan kayalar). Menüde seçilir; varsayılan "Karışık", her maç başka arena. Kayalar noktaya göre simetrik, yani iki takım için adil (testli).
+    - Bot-bot 30 maç (mavi-kırmızı): Kayalık 11-19, Geçit 15-15, Dağınık 15-15.
+    - Yıkımla biten maç: Kayalık 11, Geçit 16, Dağınık 12.
+    - Kare işi Geçit'te 0,73 ms, Dağınık'ta 0,67 ms.
+  - **Düzeltme:** duraklatmadan Enter ile dönünce 1P boşa vuruyordu; arayüzün kullandığı tuş artık vuruş sayılmıyor (tuş testi var).
+  - **Denenip geri alınan:** savunma amaçlı bot yolu (kaleye giden güllenin önüne çapraz yol). Ayrı denemede savunmacı tekme attığında kale 100 denemenin hiçbirinde vurulmadı; yol çizerken tekme oranı 100'den 33'e düştü. Maçlarda da yollu takım daha çok hasar aldı (30 maçta 8–13 galibiyet). Yol gülleyi frenleyemiyor, ancak yön değiştiriyor; tekme daha iyi.
+  - **Testler:** mantık 18/0, tarayıcıda gerçek tuş 21/0.
 - **Oyun:** üstten 2'ye 2 arena, 3 dakika (berabere biterse 1 dakika uzatma). Amaç karşı kalenin 4 burcunu yıkmak.
   - Ortada doğan gülle vurulunca yuvarlanır; hızlı çarparsa kaleye 2–7 hasar verir. Yakın vuruş 1 hasar, kahraman başına saniyede bir.
   - **Özgün kural:** yol tuşu basılı tutulunca arkanda tebeşir yol kalır (tebeşir sınırlı, yol 14 sn sonra silinir).

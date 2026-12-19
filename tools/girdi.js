@@ -34,6 +34,8 @@ function check(c, m) { if (c) { ok++; console.log('GECTI  ' + m); } else { bad++
 
   // 1) menü: Enter -> tek oyuncu
   check(await ev('__tk.app.screen') === 'menu', 'acilis menu');
+  check(await ev('__tk.app.sel === __tk.MENU.findIndex(m => m.id === "ogretici")'), 'ilk acilista ogretici secili');
+  await ev('__tk.app.sel = 0');
   await tap('Enter'); await sleep(300);
   check(await ev('__tk.app.screen + "/" + __tk.app.mode') === 'oyun/tek', 'Enter ile tek oyuncu basladi');
   await sleep(3300);                                     // geri sayım
@@ -65,6 +67,23 @@ function check(c, m) { if (c) { ok++; console.log('GECTI  ' + m); } else { bad++
   await tap('KeyO'); await sleep(100);
   check(await ev('__tk.app.game.heroes[2].cd') > 0, 'karsi: 2P O ile vurus');
   check(await ev('__tk.app.game.heroes[2].stats && __tk.app.game.ctrl[2]') === 'oyuncu2', 'karsi: kirmizi kahraman 2. oyuncuda');
+
+  // 4) öğretici: gerçek tuşla yürüme ve yol, kalan adımlar sayaçla; bitince Enter maç açar
+  await ev('__tk.newGame("ogretici", 5), true'); await sleep(1300);
+  check(await ev('__tk.app.game.arena') === 0 && await ev('__tk.app.tut.i') === 0, 'ogretici basladi (adim 1)');
+  await down('KeyD'); await sleep(1300); await up('KeyD'); await sleep(700);
+  check(await ev('__tk.app.tut.i') >= 1, 'yuruyunce adim 2');
+  await ev('__tk.app.game.heroes[0].stats.hits = 1'); await sleep(800);
+  check(await ev('__tk.app.tut.i') >= 2, 'vurusla adim 3');
+  await down('KeyW'); await down('KeyG'); await sleep(1500); await up('KeyG'); await up('KeyW'); await sleep(700);
+  check(await ev('__tk.app.tut.i') >= 3, `G ile yol cizince adim 4 (${(await ev('__tk.app.game.heroes[0].stats.inkUsed')).toFixed(0)} px)`);
+  await ev('__tk.app.game.heroes[0].stats.pathTime = 1'); await sleep(800);
+  await ev('__tk.app.game.heroes[0].stats.ballHits = 1'); await sleep(800);
+  await ev('__tk.app.game.heroes[0].stats.castleDmg = 1'); await sleep(800);
+  check(await ev('__tk.app.tut.done') === true, 'alti adim bitti');
+  await tap('Enter'); await sleep(300);
+  check(await ev('__tk.app.mode') === 'tek' && await ev('__tk.app.tut') === null, 'Enter ile tek oyunculu mac');
+  check(await ev('__tk.app.game.heroes[0].stats.hits') === 0, 'Enter vurus sayilmadi');
 
   console.log(`SONUC: ${ok} gecti, ${bad} kaldi`);
   await call('Browser.close').catch(() => {});

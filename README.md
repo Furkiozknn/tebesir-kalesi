@@ -31,11 +31,13 @@ Tek oyunculu modda ok tuşları da 1. oyuncuyu yürütür.
 
 ## Modlar
 
+- **Öğretici:** altı adımda yol çizme, kayma ve kale yıkma; ilk açılışta seçili gelir
 - **Tek oyuncu:** sen ve bir bot, iki bota karşı
 - **Birlikte:** iki kişi aynı takımda
 - **Karşı karşıya:** iki kişi karşı takımlarda, yanlarında birer bot
 - **İzle:** botlar oynar
 - Üç zorluk: Kolay, Normal, Zor
+- Üç arena: Kayalık, Geçit, Dağınık (varsayılan "Karışık" her maçta birini seçer)
 
 ## Yerelde çalıştırma
 
@@ -54,10 +56,11 @@ Sonra tarayıcıda `http://127.0.0.1:8767/` adresini aç. Testler: `node tests/t
 
 ## Bilinen eksikler
 
-Prototip. Tek arena var, çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla ve telefonda denenmedi.
+Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla ve telefonda denenmedi.
 
 ## Sürüm
 
+- `v0.2.0`: öğretici (6 adım), üç arena (Kayalık, Geçit, Dağınık; varsayılan Karışık), duraklatmadan dönüşte boşa vuruş düzeltildi.
 - `v0.1.0`: ilk oynanabilir prototip.
 
 ## Lisans
