@@ -52,7 +52,7 @@ Sonra tarayıcıda `http://127.0.0.1:8767/` adresini aç. Testler: `node tests/t
 - `mantik.js`: oyun kuralları ve botlar (girdiden ve çizimden bağımsız, tohumlu)
 - `oyun.js`: çizim, ses, girdi, kayıt
 - `tests/`, `tools/`: testler, oyuncu profilleri, ölçüm ve ekran görüntüsü araçları
-- `DURUM.md`: durum, `DEGERLENDIRME.md`: oyuncu profilleriyle değerlendirme, `REKABET.md`: rakip incelemesi
+- `DURUM.md`: durum
 
 ## Bilinen eksikler
 
