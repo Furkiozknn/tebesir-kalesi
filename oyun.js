@@ -45,7 +45,7 @@ const Audio = (() => {
     if (ac) return;
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
-      master = ac.createGain(); master.gain.value = save.ses ? 0.5 : 0; master.connect(ac.destination);
+      master = ac.createGain(); master.gain.value = save.ses ? 0.5 : 0; master.connect(Ortak.ses(ac));
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       // müzik: Abstraction (CC0), bkz. muzik/KAYNAK.txt; dosya açılamazsa oyun müziksiz sürer
@@ -856,5 +856,8 @@ window.Dokunmatik({
     return app.paused ? [{ ad: 'Devam', tus: 'Enter' }, { ad: 'Menü', tus: 'KeyM' }] : [{ ad: 'Vur', tus: 'KeyF' }, { ad: 'Yol çiz', tus: 'KeyG' }];
   },
 });
+// dil, ses seviyesi, paylaşma
+Ortak.kur({ adres: 'https://furkiozknn.github.io/tebesir-kalesi/', menude: () => app.screen === 'menu' || (app.screen === 'oyun' && app.paused),
+  paylas: () => app.screen !== 'oyun' || !app.game || app.game.state !== 'over' || app.mode === 'izle' || app.tut ? '' : `Tebeşir Kalesi'nde maç bitti: MAVİ ${app.game.castleHp(0)} – KIRMIZI ${app.game.castleHp(1)}. Kaleni yıkabilir miyim?` });
 requestAnimationFrame(frame);
 })();

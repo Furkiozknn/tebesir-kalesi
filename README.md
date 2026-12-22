@@ -1,5 +1,7 @@
 # Tebeşir Kalesi
 
+*English:* free browser game, [play it here](https://furkiozknn.github.io/tebesir-kalesi/). The menu has a Türkçe/English button.
+
 Tahtaya yol çiz, gülleyi kaydır, kaleyi yık. Üstten görünümlü 2'ye 2 arena oyunu; bir maç 3 dakika sürer.
 Tek kişi botlarla ya da iki kişi tek klavyede oynanır.
 
@@ -61,6 +63,7 @@ Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla dene
 
 ## Sürüm
 
+- `v0.5.0`: İngilizce arayüz (menüdeki düğme), genel ses seviyesi ve oyun sonunda skor paylaşma.
 - `v0.4.0`: telefon ve tablette ekran tuşları (yön çubuğu, düğmeler, duraklatma).
 - `v0.3.0`: özel tebeşirler (duvar, ateş, silgi), botlar da kullanır; müzik ve menüde müzik ayarı.
 - `v0.2.0`: öğretici (6 adım), üç arena (Kayalık, Geçit, Dağınık; varsayılan Karışık), duraklatmadan dönüşte boşa vuruş düzeltildi.
