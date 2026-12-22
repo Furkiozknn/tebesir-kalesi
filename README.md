@@ -57,10 +57,11 @@ Sonra tarayıcıda `http://127.0.0.1:8767/` adresini aç. Testler: `node tests/t
 
 ## Bilinen eksikler
 
-Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla ve telefonda denenmedi.
+Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla denenmedi. Telefonda ekran tuşları var; yalnız telefon benzetiminde denendi.
 
 ## Sürüm
 
+- `v0.4.0`: telefon ve tablette ekran tuşları (yön çubuğu, düğmeler, duraklatma).
 - `v0.3.0`: özel tebeşirler (duvar, ateş, silgi), botlar da kullanır; müzik ve menüde müzik ayarı.
 - `v0.2.0`: öğretici (6 adım), üç arena (Kayalık, Geçit, Dağınık; varsayılan Karışık), duraklatmadan dönüşte boşa vuruş düzeltildi.
 - `v0.1.0`: ilk oynanabilir prototip.

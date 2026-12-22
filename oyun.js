@@ -847,5 +847,14 @@ if (params.has('mod') || params.has('demo')) {
 if (params.get('sahne') === 'yardim') app.screen = 'yardim';
 if (params.has('ileri')) { const n = Math.round(Number(params.get('ileri')) * 60); for (let i = 0; i < n; i++) update(1 / 60); }
 if (params.get('sahne') === 'son' && app.game) { app.count = 0; while (app.game.state === 'play') { app.game.step(1 / 60); app.game.drain(); } app.game.drain(); app.endT = 2; onOver({ winner: app.game.winner }); }
+// Telefon tuşları: yalnız oyun sırasında; duraklatınca Devam ve Menü.
+window.Dokunmatik({
+  cubuk: ['KeyA', 'KeyD', 'KeyW', 'KeyS'],
+  duzen: () => {
+    const g = app.game;
+    if (app.screen !== 'oyun' || !g || app.mode === 'izle' || g.state === 'over' || (app.tut && app.tut.done)) return null;
+    return app.paused ? [{ ad: 'Devam', tus: 'Enter' }, { ad: 'Menü', tus: 'KeyM' }] : [{ ad: 'Vur', tus: 'KeyF' }, { ad: 'Yol çiz', tus: 'KeyG' }];
+  },
+});
 requestAnimationFrame(frame);
 })();

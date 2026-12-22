@@ -80,3 +80,7 @@
 
 ## Yedek
 - `_yedek/kale-yikma_20261218-223629_ilk-surum.zip` (son)
+
+## Dokunmatik (v0.4.0, 22.12.2026)
+- `dokunmatik.js` dokunuşu klavye olayına çevirir; düğmeler oyun.js sonundaki `duzen` ile seçilir.
+- 844x390 ve dik ekran benzetiminde denendi; gerçek telefonda denenmedi.
