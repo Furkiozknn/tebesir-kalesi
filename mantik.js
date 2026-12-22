@@ -552,5 +552,49 @@
     }
   }
 
-  return { W, H, F, CY, CASTLE, CASTLE_X, ROCKS, ARENAS, HERO, INK, PATH, BALL, SPECIAL, MATCH, OVERTIME, Game, Bot, castleRect, mulberry32, len, clamp };
+  // ---------------- turnuva: sekiz takım, üç tur; kaybeden elenir ----------------
+  // Her takımın bir huyu var: hız, tepki, nişan hatası ve yol kullanma çarpanları. guc: öbür maçların sonucunu belirler.
+  const TAKIMLAR = [
+    { ad: 'SEN', huy: '', guc: 2 },
+    { ad: 'Arka Sıra', huy: 'ağır ama iyi nişancı', hiz: 0.88, tepki: 1, hata: 0.5, yol: 1, guc: 2 },
+    { ad: 'Koridor', huy: 'çok hızlı, nişanı dağınık', hiz: 1.14, tepki: 0.9, hata: 2, yol: 1, guc: 2 },
+    { ad: 'Resim Kulübü', huy: 'her yere yol çizer', hiz: 1, tepki: 1, hata: 1, yol: 3, guc: 2 },
+    { ad: 'Satranç Kulübü', huy: 'az çizer, hemen karşılık verir', hiz: 0.96, tepki: 0.75, hata: 0.85, yol: 0.3, guc: 3 },
+    { ad: 'Kantin', huy: 'telaşlı: hızlı koşar, geç düşünür', hiz: 1.1, tepki: 1.35, hata: 1, yol: 1, guc: 1 },
+    { ad: 'Nöbetçiler', huy: 'dengeli ve dikkatli', hiz: 1, tepki: 0.92, hata: 0.9, yol: 1.1, guc: 3 },
+    { ad: 'Gece Bekçileri', huy: 'yavaş ama hiç ıskalamaz', hiz: 0.92, tepki: 0.8, hata: 0.4, yol: 0.8, guc: 3 },
+  ];
+  const TURLAR = ['Çeyrek final', 'Yarı final', 'Final'];
+  class Turnuva {
+    constructor(seed) {
+      const r = mulberry32(seed || 1), d = [1, 2, 3, 4, 5, 6, 7];
+      for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+      this.seed = seed || 1; this.tur = 0; this.bitti = 0;            // bitti: 1 kupa, -1 elendi
+      this.turlar = [[0].concat(d)];                                 // her turun takımları; ikişer ikişer eşleşir
+    }
+    static ac(o) {                                                   // kayıttan aç; bozuksa null
+      if (!o || !Array.isArray(o.turlar) || !Number.isInteger(o.tur) || o.tur < 0 || o.tur > 2 || o.turlar.length < o.tur + 1) return null;
+      const son = o.turlar.length === o.tur + 1 || (o.bitti && o.turlar.length === o.tur + 2);
+      if (!son || !o.turlar.every((t, i) => Array.isArray(t) && t.length === 8 >> i && t.every(n => Number.isInteger(n) && TAKIMLAR[n]))) return null;
+      if (!o.turlar.slice(0, o.tur + 1).every(t => t[0] === 0)) return null;
+      return Object.assign(Object.create(Turnuva.prototype), { seed: o.seed | 0, tur: o.tur, bitti: Math.sign(Number(o.bitti) || 0), turlar: o.turlar });
+    }
+    get rakip() { return TAKIMLAR[this.turlar[this.tur][1]]; }
+    beceri(zorluk) { return clamp(zorluk + this.tur - 1, 0, 2); }    // çeyrek bir kademe kolay, final bir kademe zor
+    sonuc(kazandi) {                                                 // senin maçın bitti: öbür maçlar da sonuçlanır
+      if (this.bitti) return;
+      const r = mulberry32(this.seed * 31 + this.tur * 977 + 5), t = this.turlar[this.tur], y = [kazandi ? 0 : t[1]];
+      for (let i = 2; i < t.length; i += 2) { const a = TAKIMLAR[t[i]].guc, b = TAKIMLAR[t[i + 1]].guc; y.push(r() * (a + b) < a ? t[i] : t[i + 1]); }
+      this.turlar.push(y);
+      if (!kazandi) this.bitti = -1; else if (this.tur === 2) this.bitti = 1; else this.tur++;
+    }
+  }
+  // Takımın huyunu maçtaki kırmızı botlara işler.
+  function takimUygula(g, k) {
+    for (const b of g.bots) if (b && b.h.team === 1) {
+      b.react *= k.tepki; b.err *= k.hata; b.usePaths = clamp(b.usePaths * k.yol, 0, 1); b.h.speedMul *= k.hiz;
+    }
+  }
+
+  return { TAKIMLAR, TURLAR, Turnuva, takimUygula, W, H, F, CY, CASTLE, CASTLE_X, ROCKS, ARENAS, HERO, INK, PATH, BALL, SPECIAL, MATCH, OVERTIME, Game, Bot, castleRect, mulberry32, len, clamp };
 }));

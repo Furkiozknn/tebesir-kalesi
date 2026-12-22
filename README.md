@@ -63,6 +63,7 @@ Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla dene
 
 ## Sürüm
 
+- `v0.6.0`: Turnuva: sekiz takım, üç tur, kura tablosu; her rakip takımın kendi huyu var, kaybeden elenir. Ayrıca telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.
 - `v0.5.1`: itch.io tam ekran düğmesi sağ alttaki ses ve paylaş düğmelerini örtmüyor.
 - `v0.5.0`: İngilizce arayüz (menüdeki düğme), genel ses seviyesi ve oyun sonunda skor paylaşma.
 - `v0.4.0`: telefon ve tablette ekran tuşları (yön çubuğu, düğmeler, duraklatma).

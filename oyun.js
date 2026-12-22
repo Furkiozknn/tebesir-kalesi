@@ -33,6 +33,7 @@ function loadSave() {
   const d = { zorluk: 1, ses: true, muzik: true, oynanan: 0, galibiyet: 0, ilk: true, arena: 3 };   // arena 3 = karışık
   try { const j = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); if (j && typeof j === 'object') Object.assign(d, j); } catch (e) { /* bozuk kayıt: varsayılan */ }
   d.zorluk = [0, 1, 2].includes(d.zorluk) ? d.zorluk : 1;
+  d.turnuva = T.Turnuva.ac(d.turnuva); d.kupa = Math.max(0, d.kupa | 0);
   return d;
 }
 const save = loadSave();
@@ -174,6 +175,7 @@ const MODES = [
   { id: 'tek', ad: 'Tek oyuncu', acik: 'sen + bot takım arkadaşı, 2 bota karşı' },
   { id: 'birlikte', ad: 'Birlikte', acik: 'iki kişi aynı takımda, 2 bota karşı' },
   { id: 'karsi', ad: 'Karşı karşıya', acik: 'iki kişi karşı takımlarda, yanında birer bot' },
+  { id: 'turnuva', ad: 'Turnuva', acik: 'sekiz takım, üç tur: kaybeden elenir, her rakibin bir huyu var' },
   { id: 'ogretici', ad: 'Öğretici', acik: '1 dakikada yürü, vur, yol çiz, gülleyi kaleye gönder' },
   { id: 'izle', ad: 'İzle', acik: 'dört bot oynar' },
 ];
@@ -189,12 +191,15 @@ const MENU = MODES.map(m => ({ id: m.id, label: () => m.ad, desc: m.acik })).con
 if (save.ilk) app.sel = MENU.findIndex(m => m.id === 'ogretici');   // ilk açılışta öğretici seçili gelir
 function newGame(mode, seed) {
   app.mode = mode;
-  const zor = save.zorluk;
-  const ctrl = { tek: ['oyuncu1', 'bot', 'bot', 'bot'], birlikte: ['oyuncu1', 'oyuncu2', 'bot', 'bot'], karsi: ['oyuncu1', 'bot', 'oyuncu2', 'bot'], izle: ['bot', 'bot', 'bot', 'bot'], ogretici: ['oyuncu1', 'bos', 'bos', 'bos'] }[mode];
+  const tr = mode === 'turnuva' ? save.turnuva : null;
+  const zor = tr ? tr.beceri(save.zorluk) : save.zorluk;
+  const ctrl = { tek: ['oyuncu1', 'bot', 'bot', 'bot'], birlikte: ['oyuncu1', 'oyuncu2', 'bot', 'bot'], turnuva: ['oyuncu1', 'bot', 'bot', 'bot'], karsi: ['oyuncu1', 'bot', 'oyuncu2', 'bot'], izle: ['bot', 'bot', 'bot', 'bot'], ogretici: ['oyuncu1', 'bos', 'bos', 'bos'] }[mode];
   const skill = mode === 'izle' ? [1, 1, 1, 1] : mode === 'karsi' ? [1, 1, 1, 1] : [1, 1, zor, zor];
   const sd = seed || (Math.random() * 1e9) | 0;
-  const arena = mode === 'ogretici' ? 0 : params.has('arena') ? Number(params.get('arena')) : save.arena === 3 ? sd % 3 : save.arena;
+  const arena = mode === 'ogretici' ? 0 : tr ? tr.tur : params.has('arena') ? Number(params.get('arena')) : save.arena === 3 ? sd % 3 : save.arena;
   app.game = new T.Game({ seed: sd, ctrl, skill, arena, special: mode !== 'ogretici' });
+  app.rakip = tr ? tr.rakip : null; app.tur = tr ? tr.tur : 0;
+  if (tr) T.takimUygula(app.game, tr.rakip);
   app.tut = null;
   if (mode === 'ogretici') {             // kukla rakip ortada durur; saat işlemez
     const d = app.game.heroes[2]; d.x = 820; d.y = T.CY - 170;
@@ -224,7 +229,7 @@ function anyKey(list) { return list.some(k => keys.has(k)); }
 function anyPress(list) { return list.some(k => pressed.has(k)); }
 function playerInput(n) {
   const b = BIND[n];
-  const solo = app.mode === 'tek' || app.mode === 'ogretici';
+  const solo = app.mode === 'tek' || app.mode === 'turnuva' || app.mode === 'ogretici';
   let mx = (anyKey(b.right) ? 1 : 0) - (anyKey(b.left) ? 1 : 0);
   let my = (anyKey(b.down) ? 1 : 0) - (anyKey(b.up) ? 1 : 0);
   let hit = anyPress(b.hit), draw = anyKey(b.draw);
@@ -273,20 +278,32 @@ cv.addEventListener('mousemove', e => {
 });
 
 // ------------------------------------------------------------------ menü düzeni
-const MENU_X = 640, MENU_Y0 = 246, MENU_STEP = 39;
+const MENU_X = 640, MENU_Y0 = 242, MENU_STEP = 36;
 function menuHit(x, y) {
-  for (let i = 0; i < MENU.length; i++) { const yy = MENU_Y0 + i * MENU_STEP; if (Math.abs(y - yy) < 19 && Math.abs(x - MENU_X) < 200) return i; }
+  for (let i = 0; i < MENU.length; i++) { const yy = MENU_Y0 + i * MENU_STEP; if (Math.abs(y - yy) < 18 && Math.abs(x - MENU_X) < 200) return i; }
   return -1;
 }
 function menuDo(i) {
   const m = MENU[i]; Audio.ui();
-  if (MODES.some(x => x.id === m.id)) newGame(m.id);
+  if (m.id === 'turnuva') turnuvaAc();
+  else if (MODES.some(x => x.id === m.id)) newGame(m.id);
   else if (m.id === 'zorluk') { save.zorluk = (save.zorluk + 1) % 3; writeSave(); }
   else if (m.id === 'arena') { save.arena = (save.arena + 1) % 4; writeSave(); }
   else if (m.id === 'ses') { save.ses = !save.ses; writeSave(); Audio.apply(); }
   else if (m.id === 'muzik') { save.muzik = !save.muzik; writeSave(); Audio.apply(); }
   else if (m.id === 'yardim') app.screen = 'yardim';
 }
+function turnuvaAc() {
+  if (!save.turnuva) { save.turnuva = new T.Turnuva((Math.random() * 1e9) | 0); writeSave(); }
+  app.screen = 'turnuva';
+}
+function turnuvaDevam() {              // sıradaki maç; turnuva bittiyse yenisi
+  Audio.ui();
+  if (save.turnuva.bitti) { save.turnuva = null; turnuvaAc(); }
+  else newGame('turnuva');
+}
+// maç bitti: turnuvada berabere kalan maç yeniden oynanır, öbürleri kura tablosuna döner
+function sonra() { if (app.mode === 'turnuva' && app.game.winner >= 0) turnuvaAc(); else newGame(app.mode); }
 function uiKey(code) {
   if (app.screen === 'menu') {
     if (code === 'ArrowDown' || code === 'KeyS') { app.sel = (app.sel + 1) % MENU.length; Audio.ui(); }
@@ -294,6 +311,9 @@ function uiKey(code) {
     else if (code === 'Enter' || code === 'Space' || code === 'KeyF') menuDo(app.sel);
   } else if (app.screen === 'yardim') {
     if (['Escape', 'Enter', 'Space', 'Backspace'].includes(code)) app.screen = 'menu';
+  } else if (app.screen === 'turnuva') {
+    if (code === 'Escape' || code === 'Backspace') app.screen = 'menu';
+    else if (['Enter', 'Space', 'KeyF'].includes(code)) turnuvaDevam();
   } else if (app.screen === 'oyun') {
     const g = app.game;
     if (code === 'Escape' || code === 'KeyP') {
@@ -303,17 +323,21 @@ function uiKey(code) {
     } else if (app.paused && code === 'KeyM') { app.screen = 'menu'; app.paused = false; }
     else if (app.paused && (code === 'Enter' || code === 'Space')) { app.paused = false; return true; }
     else if (app.tut && app.tut.done && code === 'Enter') { newGame('tek'); return true; }
-    else if (g.state === 'over' && app.endT > 0.8 && (code === 'Enter' || code === 'KeyR')) newGame(app.mode);
+    else if (g.state === 'over' && app.endT > 0.8 && (code === 'Enter' || code === 'KeyR')) sonra();
     else if (app.mode === 'izle' && !['ShiftLeft', 'ShiftRight'].includes(code) && !DEV) app.screen = 'menu';
   }
 }
 function uiClick(x, y) {
   if (app.screen === 'menu') { const i = menuHit(x, y); if (i >= 0) { app.sel = i; menuDo(i); } }
   else if (app.screen === 'yardim') app.screen = 'menu';
+  else if (app.screen === 'turnuva') {
+    if (Math.abs(y - 632) < 26 && Math.abs(x - 520) < 120) turnuvaDevam();
+    else if (Math.abs(y - 632) < 26 && Math.abs(x - 760) < 100) app.screen = 'menu';
+  }
   else if (app.screen === 'oyun') {
     const g = app.game;
     if (g.state === 'over' && app.endT > 0.8) {
-      if (Math.abs(y - 596) < 22 && Math.abs(x - 540) < 90) newGame(app.mode);
+      if (Math.abs(y - 596) < 22 && Math.abs(x - 540) < 90) sonra();
       else if (Math.abs(y - 596) < 22 && Math.abs(x - 740) < 90) app.screen = 'menu';
     } else if (app.paused) app.paused = false;
   }
@@ -374,6 +398,7 @@ function onOver(e) {
   save.oynanan++;
   const mine = app.mode === 'karsi' ? -1 : 0;
   if (mine === 0 && e.winner === 0) save.galibiyet++;
+  if (app.mode === 'turnuva' && e.winner >= 0) { save.turnuva.sonuc(e.winner === 0); if (save.turnuva.bitti > 0) save.kupa++; }
   writeSave();
 }
 
@@ -649,12 +674,15 @@ function hpBar(x, y, w, t, align) {
   for (let i = 1; i < T.CASTLE.seg; i++) { ctx.fillStyle = PAL.tahta; ctx.fillRect(x + w * i / T.CASTLE.seg - 1, y, 3, 16); }
   chalkRect(x, y, w, 16, col, 2, 200 + t);
 }
+// maç sürerken sıradaki rakip, bittikten sonra oynanan rakip
+function rakipAdi() { return app.rakip ? app.rakip.ad : ''; }
 function drawHud() {
   const g = app.game;
   text('MAVİ', 40, 38, 24, PAL.takim[0], 'left');
   hpBar(130, 30, 300, 0);
   text('KIRMIZI', W - 40, 38, 24, PAL.takim[1], 'right');
   hpBar(W - 470, 30, 300, 1, 'right');
+  if (app.mode === 'turnuva') text(rakipAdi(), W - 40, 64, 16, PAL.takim[1], 'right');
   const s = Math.max(0, Math.ceil(g.left));
   const mm = Math.floor(s / 60), ss = String(s % 60).padStart(2, '0');
   if (app.tut) { text('ÖĞRETİCİ', 640, 34, 26, PAL.yol); return; }
@@ -668,7 +696,7 @@ function drawControlsHint() {
   const p1 = '1P: WASD · vur F/Boşluk · yol G/Sol Shift (basılı)';
   const p2 = '2P: Oklar/IJKL · vur Enter/O · yol Sağ Shift/U';
   if (m === 'ogretici') return;
-  if (m === 'tek') text('WASD/Oklar · vur F/Boşluk/Enter · yol G/Shift (basılı tut)', 640, H - 30, 15, PAL.soluk);
+  if (m === 'tek' || m === 'turnuva') text('WASD/Oklar · vur F/Boşluk/Enter · yol G/Shift (basılı tut)', 640, H - 30, 15, PAL.soluk);
   else { text(p1, 330, H - 30, 14, PAL.takim[0]); text(p2, 950, H - 30, 14, m === 'karsi' ? PAL.takim[1] : PAL.takim[0]); }
 }
 function drawGame() {
@@ -718,6 +746,7 @@ function drawEnd() {
   const w = g.winner;
   let title = w < 0 ? 'BERABERE' : `${teamName(w)} KAZANDI`;
   if (app.mode === 'tek' || app.mode === 'birlikte') title = w < 0 ? 'BERABERE' : w === 0 ? 'KALE SENİN!' : 'KALEN YIKILDI';
+  if (app.mode === 'turnuva') title = w < 0 ? 'BERABERE' : w ? 'ELENDİN' : app.tur === 2 ? 'KUPA SENİN!' : 'TUR ATLADIN';
   text(title, 640, 200, 46, w < 0 ? PAL.tebesir : PAL.takim[w]);
   const why = { yikim: 'kale yerle bir oldu', sure: 'süre bitti: kalesi daha sağlam olan kazandı', berabere: 'iki kale de aynı durumda' }[g.why];
   text(why, 640, 245, 18, PAL.soluk);
@@ -735,7 +764,7 @@ function drawEnd() {
   });
   text(`Kaleler: MAVİ ${g.castleHp(0)} · KIRMIZI ${g.castleHp(1)}   ·   süre ${Math.floor(g.time / 60)}:${String(Math.floor(g.time % 60)).padStart(2, '0')}`, 640, 512, 16, PAL.soluk);
   if (app.mode !== 'izle' && app.mode !== 'karsi') text(`Toplam: ${save.galibiyet} galibiyet / ${save.oynanan} maç`, 640, 545, 15, PAL.soluk);
-  chalkRect(450, 576, 180, 40, PAL.yol, 2.5, 310); text('Rövanş (Enter)', 540, 596, 18, PAL.yol);
+  chalkRect(450, 576, 180, 40, PAL.yol, 2.5, 310); text(app.mode === 'turnuva' && w >= 0 ? 'Tablo (Enter)' : 'Rövanş (Enter)', 540, 596, 18, PAL.yol);
   chalkRect(650, 576, 180, 40, PAL.tebesir, 2.5, 311); text('Menü (Esc)', 740, 596, 18, PAL.tebesir);
   ctx.globalAlpha = 1;
 }
@@ -778,6 +807,37 @@ function drawMenu() {
   if (d) text(d, 640, MENU_Y0 + MENU.length * MENU_STEP + 4, 17, PAL.soluk);
   text('Yukarı/aşağı + Enter ya da fare · tek klavyede iki kişi', 640, H - 32, 15, PAL.soluk);
 }
+// kura tablosu: soldan sağa çeyrek, yarı, final ve kupa
+function drawTurnuva() {
+  const t = save.turnuva, X = [90, 390, 690, 960], GW = [230, 230, 220, 230];
+  drawMenuScene();
+  ctx.fillStyle = 'rgba(16,26,23,0.6)'; ctx.fillRect(0, 0, W, H);
+  text('TURNUVA', 640, 58, 44, PAL.tebesir);
+  text(t.bitti > 0 ? 'Kupa senin!' : t.bitti < 0 ? 'Elendin. Yeni turnuvada kura yeniden çekilir.' : 'Her tur rakip biraz daha iyi oynar', 640, 100, 18, PAL.soluk);
+  const yer = (tur, i) => 150 + (i + 0.5) * (400 / (8 >> tur));
+  for (let tur = 0; tur < 4; tur++) {
+    text(tur < 3 ? T.TURLAR[tur] : 'Kupa', X[tur] + GW[tur] / 2, 134, 17, PAL.yol);
+    const liste = t.turlar[tur];
+    for (let i = 0; i < 8 >> tur; i++) {
+      const y = yer(tur, i), n = liste ? liste[i] : -1, sonraki = t.turlar[tur + 1];
+      const elendi = liste && sonraki && !sonraki.includes(n), sirada = !t.bitti && tur === t.tur && i < 2;
+      const col = n < 0 ? PAL.takimKoyu[0] : elendi ? PAL.kaya : n === 0 ? PAL.takim[0] : sirada ? PAL.takim[1] : PAL.tebesir;
+      ctx.globalAlpha = n < 0 ? 0.45 : elendi ? 0.6 : 1;
+      chalkRect(X[tur], y - 17, GW[tur], 34, col, sirada ? 3 : 1.8, 500 + tur * 10 + i);
+      if (n >= 0) text(T.TAKIMLAR[n].ad, X[tur] + GW[tur] / 2, y, 18, col);
+      if (elendi) chalkLine([[X[tur] + 30, y + 1], [X[tur] + GW[tur] - 30, y - 1]], PAL.kaya, 2, 560 + tur * 10 + i);
+      if (tur < 3) { const x0 = X[tur] + GW[tur], y2 = yer(tur + 1, i >> 1); chalkLine([[x0 + 4, y], [x0 + 32, y], [x0 + 32, y2], [X[tur + 1] - 4, y2]], PAL.kaya, 1.6, 600 + tur * 10 + i); }
+      ctx.globalAlpha = 1;
+    }
+  }
+  if (!t.bitti) {
+    text(T.TURLAR[t.tur], 330, 580, 18, PAL.yol);
+    text(t.rakip.ad, 560, 580, 21, PAL.takim[1]);
+    text(t.rakip.huy, 860, 580, 18, PAL.tebesir);
+  } else if (save.kupa) text(`Kazandığın kupa: ${save.kupa}`, 640, 580, 19, PAL.yol);
+  chalkRect(400, 608, 240, 48, PAL.yol, 2.5, 312); text(t.bitti ? 'Yeni turnuva' : 'Maça çık', 520, 632, 20, PAL.yol);
+  chalkRect(660, 608, 200, 48, PAL.tebesir, 2.5, 313); text('Ana menü', 760, 632, 20, PAL.tebesir);
+}
 function drawHelp() {
   drawMenuScene();
   panel(150, 50, 980, 620);
@@ -804,6 +864,7 @@ function render() {
   ctx.drawImage(bg, 0, 0);
   if (app.screen === 'menu') drawMenu();
   else if (app.screen === 'yardim') drawHelp();
+  else if (app.screen === 'turnuva') drawTurnuva();
   else drawGame();
   if (params.has('fps')) text(app.fps.toFixed(0) + ' fps', W - 60, H - 30, 14, PAL.soluk);
 }
@@ -857,7 +918,7 @@ window.Dokunmatik({
   },
 });
 // dil, ses seviyesi, paylaşma
-Ortak.kur({ adres: 'https://furkiozknn.github.io/tebesir-kalesi/', menude: () => app.screen === 'menu' || (app.screen === 'oyun' && app.paused),
+Ortak.kur({ adres: 'https://furkiozknn.github.io/tebesir-kalesi/', menude: () => app.screen === 'menu' || app.screen === 'turnuva' || (app.screen === 'oyun' && app.paused),
   paylas: () => app.screen !== 'oyun' || !app.game || app.game.state !== 'over' || app.mode === 'izle' || app.tut ? '' : `Tebeşir Kalesi'nde maç bitti: MAVİ ${app.game.castleHp(0)} – KIRMIZI ${app.game.castleHp(1)}. Kaleni yıkabilir miyim?` });
 requestAnimationFrame(frame);
 })();

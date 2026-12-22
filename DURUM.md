@@ -88,3 +88,8 @@
 ## Dil, ses, paylaşma (v0.5.0, 22.12.2026)
 - `ortak.js` + `ceviri.js`. Kodda Türkçe metin anahtardır; yeni metin ekleyince `ceviri` tablosuna İngilizcesi de eklenir (`#` sayı, `{}` herhangi metin, sıra aynı kalmalı).
 - Çevrilmemiş metinler: konsolda `Ortak.eksik`.
+
+## v0.6.0 (22.12.2026)
+- Turnuva: sekiz takım, üç tur, kura tablosu; her rakip takımın kendi huyu var, kaybeden elenir. Ayrıca telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.
+- Turnuva: `T.TAKIMLAR` (huy çarpanları), `T.Turnuva` (kura, tur, kayıt), `takimUygula`. Beceri: çeyrek ayarın bir altı, yarı ayarın kendisi, final bir üstü. Denge: `node tests/test.js turnuva` (normal botlara karşı 30 maçta 10-21 galibiyet).
+- Dokunmatikte ayrı metin: çeviri tablosunda `DOKUNMA`. Paylaşma düğmesi tıklanarak denendi.

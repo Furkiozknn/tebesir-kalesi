@@ -217,5 +217,24 @@ test('ozel_tebesir_bos_yerde_dogar', () => {
   }
 });
 
+test('turnuva_kurasi_ve_turlari', () => {
+  for (let s = 1; s < 60; s++) {
+    const t = new T.Turnuva(s); ok(new Set(t.turlar[0]).size === 8 && t.turlar[0][0] === 0, 'kura bozuk');
+    const g = []; while (!t.bitti) { g.push(t.rakip.ad); t.sonuc(true); ok(T.Turnuva.ac(JSON.parse(JSON.stringify(t))), 'kayit acilmadi'); }
+    ok(t.bitti === 1 && new Set(g).size === 3 && t.turlar[3][0] === 0, 'kupa');
+    const e = new T.Turnuva(s); e.sonuc(true); e.sonuc(false); ok(e.bitti === -1 && e.tur === 1 && e.turlar[2][0] !== 0 && T.Turnuva.ac(JSON.parse(JSON.stringify(e))), 'elenme');
+    const son = JSON.stringify(e); e.sonuc(true); ok(JSON.stringify(e) === son, 'biten turnuva degisti');
+  }
+  for (const b of [null, {}, { tur: 1, turlar: [[0, 1]] }, { tur: 5, turlar: [] }, { tur: 0, turlar: [[0, 1, 2, 3, 4, 5, 6, 99]] }]) ok(T.Turnuva.ac(b) === null, 'bozuk kayit kabul');
+  const t = new T.Turnuva(3); ok(t.beceri(0) === 0 && t.beceri(1) === 0 && t.beceri(2) === 1, 'ceyrek becerisi'); t.tur = 2; ok(t.beceri(2) === 2 && t.beceri(1) === 2, 'final becerisi');
+});
+if (process.argv.includes('turnuva')) for (let k = 1; k < 8; k++) {   // denge: her takım normal bir takıma karşı
+  const s = [0, 0, 0]; for (let i = 0; i < 30; i++) {
+    const g = new T.Game({ seed: 900 + i, ctrl: ['bot', 'bot', 'bot', 'bot'], skill: [1, 1, 1, 1], arena: i % 3 }); T.takimUygula(g, T.TAKIMLAR[k]);
+    while (g.state === 'play') { g.step(1 / 60); g.drain(); } s[g.winner < 0 ? 2 : g.winner]++;
+  }
+  console.log(T.TAKIMLAR[k].ad, 'kazandi', s[1], 'kaybetti', s[0], 'berabere', s[2]);
+}
+
 console.log(`SONUC: ${passed} gecti, ${failed} kaldi`);
 process.exit(failed ? 1 : 0);
