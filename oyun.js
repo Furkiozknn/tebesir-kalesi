@@ -30,7 +30,7 @@ const params = new URLSearchParams(location.search);
 // ------------------------------------------------------------------ kayıt
 const SAVE_KEY = 'tebesir_v1';
 function loadSave() {
-  const d = { zorluk: 1, ses: true, oynanan: 0, galibiyet: 0, ilk: true, arena: 3 };   // arena 3 = karışık
+  const d = { zorluk: 1, ses: true, muzik: true, oynanan: 0, galibiyet: 0, ilk: true, arena: 3 };   // arena 3 = karışık
   try { const j = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); if (j && typeof j === 'object') Object.assign(d, j); } catch (e) { /* bozuk kayıt: varsayılan */ }
   d.zorluk = [0, 1, 2].includes(d.zorluk) ? d.zorluk : 1;
   return d;
@@ -40,7 +40,7 @@ function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)
 
 // ------------------------------------------------------------------ ses (WebAudio, kodla)
 const Audio = (() => {
-  let ac = null, master = null, noiseBuf = null, lastChalk = 0;
+  let ac = null, master = null, mus = null, noiseBuf = null, lastChalk = 0;
   function init() {
     if (ac) return;
     try {
@@ -48,9 +48,12 @@ const Audio = (() => {
       master = ac.createGain(); master.gain.value = save.ses ? 0.5 : 0; master.connect(ac.destination);
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      // müzik: Abstraction (CC0), bkz. muzik/KAYNAK.txt; dosya açılamazsa oyun müziksiz sürer
+      mus = ac.createGain(); mus.gain.value = save.muzik ? 0.26 : 0; mus.connect(master);
+      fetch('muzik/tahta.ogg').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { const m = ac.createBufferSource(); m.buffer = b; m.loop = true; m.connect(mus); m.start(); window.__muzik = b.duration; }).catch(() => { });
     } catch (e) { ac = null; }
   }
-  function apply() { if (master) master.gain.value = save.ses ? 0.5 : 0; }
+  function apply() { if (master) master.gain.value = save.ses ? 0.5 : 0; if (mus) mus.gain.value = save.muzik ? 0.26 : 0; }
   function noise(dur, f, q, vol, type) {
     if (!ac) return;
     const s = ac.createBufferSource(); s.buffer = noiseBuf;
@@ -82,6 +85,10 @@ const Audio = (() => {
     dry() { tone(300, 200, 0.08, 0.1, 'square'); },
     beep(hi) { tone(hi ? 880 : 520, hi ? 880 : 520, hi ? 0.35 : 0.12, 0.2, 'triangle'); },
     whistle() { tone(1800, 1500, 0.5, 0.15, 'sine'); },
+    special() { [660, 880, 990].forEach((f, i) => setTimeout(() => tone(f, f, 0.12, 0.12, 'triangle'), i * 70)); },
+    get() { tone(500, 1100, 0.16, 0.18, 'triangle'); noise(0.12, 3000, 2, 0.12); },
+    erase() { noise(0.5, 1800, 0.5, 0.3); noise(0.3, 700, 0.6, 0.2); },
+    ignite() { noise(0.5, 1200, 0.5, 0.3, 'highpass'); tone(160, 420, 0.3, 0.16, 'sawtooth'); },
     ui() { tone(700, 900, 0.05, 0.08, 'triangle'); },
     win() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, f, 0.25, 0.18, 'triangle'), i * 120)); },
   };
@@ -175,6 +182,7 @@ const MENU = MODES.map(m => ({ id: m.id, label: () => m.ad, desc: m.acik })).con
   { id: 'zorluk', label: () => 'Zorluk: ' + ['Kolay', 'Normal', 'Zor'][save.zorluk], desc: 'rakip botların tepkisi ve nişanı' },
   { id: 'arena', label: () => 'Arena: ' + ARENA_AD(), desc: 'Kayalık: iki kaya · Geçit: ortada kaya duvarı · Dağınık: yan kayalar · Karışık: her maç başka' },
   { id: 'ses', label: () => 'Ses: ' + (save.ses ? 'Açık' : 'Kapalı'), desc: '' },
+  { id: 'muzik', label: () => 'Müzik: ' + (save.muzik ? 'Açık' : 'Kapalı'), desc: '' },
   { id: 'yardim', label: () => 'Nasıl oynanır', desc: '' },
 ]);
 
@@ -186,7 +194,7 @@ function newGame(mode, seed) {
   const skill = mode === 'izle' ? [1, 1, 1, 1] : mode === 'karsi' ? [1, 1, 1, 1] : [1, 1, zor, zor];
   const sd = seed || (Math.random() * 1e9) | 0;
   const arena = mode === 'ogretici' ? 0 : params.has('arena') ? Number(params.get('arena')) : save.arena === 3 ? sd % 3 : save.arena;
-  app.game = new T.Game({ seed: sd, ctrl, skill, arena });
+  app.game = new T.Game({ seed: sd, ctrl, skill, arena, special: mode !== 'ogretici' });
   app.tut = null;
   if (mode === 'ogretici') {             // kukla rakip ortada durur; saat işlemez
     const d = app.game.heroes[2]; d.x = 820; d.y = T.CY - 170;
@@ -199,6 +207,7 @@ function newGame(mode, seed) {
     { t: 3.5, s: 'Gülleyi karşı kaleye vur: hızlı gülle kaleyi yıkar.' },
     { t: 10, s: 'Yol tuşunu basılı tut: arkanda tebeşir yol kalır.' },
     { t: 17, s: 'Yol herkesi kaydırır: dostu, düşmanı, gülleyi. Çizdiğin yönde daha hızlı.' },
+    { t: 24, s: 'Ortada özel tebeşir belirir: sıradaki çizgin duvar ya da ateş olur.' },
   ] : [];
   if (mode !== 'izle') { save.ilk = false; writeSave(); }
 }
@@ -264,9 +273,9 @@ cv.addEventListener('mousemove', e => {
 });
 
 // ------------------------------------------------------------------ menü düzeni
-const MENU_X = 640, MENU_Y0 = 250, MENU_STEP = 42;
+const MENU_X = 640, MENU_Y0 = 246, MENU_STEP = 39;
 function menuHit(x, y) {
-  for (let i = 0; i < MENU.length; i++) { const yy = MENU_Y0 + i * MENU_STEP; if (Math.abs(y - yy) < 21 && Math.abs(x - MENU_X) < 200) return i; }
+  for (let i = 0; i < MENU.length; i++) { const yy = MENU_Y0 + i * MENU_STEP; if (Math.abs(y - yy) < 19 && Math.abs(x - MENU_X) < 200) return i; }
   return -1;
 }
 function menuDo(i) {
@@ -275,6 +284,7 @@ function menuDo(i) {
   else if (m.id === 'zorluk') { save.zorluk = (save.zorluk + 1) % 3; writeSave(); }
   else if (m.id === 'arena') { save.arena = (save.arena + 1) % 4; writeSave(); }
   else if (m.id === 'ses') { save.ses = !save.ses; writeSave(); Audio.apply(); }
+  else if (m.id === 'muzik') { save.muzik = !save.muzik; writeSave(); Audio.apply(); }
   else if (m.id === 'yardim') app.screen = 'yardim';
 }
 function uiKey(code) {
@@ -348,6 +358,11 @@ function handleEvents() {
       case 'ballbreak': chips(e.x, e.y, PAL.gulle, 12); break;
       case 'ballspawn': puff(e.x, e.y, PAL.gulle, 14, 70, 0.7); Audio.spawn(); break;
       case 'dry': Audio.dry(); break;
+      case 'special': Audio.special(); puff(e.x, e.y, OZEL[e.kind].col, 12, 60, 0.6); break;
+      case 'specialget': Audio.get(); puff(e.x, e.y, OZEL[e.kind].col, 16, 110, 0.6); floatText(e.x, e.y - 34, OZEL[e.kind].ad, OZEL[e.kind].col); break;
+      case 'erase': Audio.erase(); if (e.n) banner(teamName(g.heroes[e.id].team) + ' rakip yolları sildi', PAL.tebesir, 1.4); break;
+      case 'ignite': Audio.ignite(); puff(e.x, e.y, OZEL.ates.col, 14, 120, 0.5); break;
+      case 'chalkwall': Audio.wall(); puff(e.x, e.y, PAL.tebesir, 7, 90, 0.4); app.shake = Math.max(app.shake, 3); break;
       case 'overtime': banner('UZATMA: 1 dakika daha, kalesi sağlam olan kazanır', PAL.yol, 2.2); Audio.whistle(); break;
       case 'over': Audio.whistle(); setTimeout(() => Audio.win(), 400); onOver(e); break;
     }
@@ -486,6 +501,29 @@ function drawCastle(t) {
   const wave = Math.sin(app.t * 5 + t) * 4;
   ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(fxp, fy - 34); ctx.lineTo(fxp + (t ? -28 : 28), fy - 27 + wave); ctx.lineTo(fxp, fy - 20); ctx.fill();
 }
+const OZEL = { duvar: { ad: 'DUVAR TEBEŞİRİ', col: '#eeeadf' }, ates: { ad: 'ATEŞ TEBEŞİRİ', col: '#ff8a4a' }, silgi: { ad: 'SİLGİ', col: '#c9a7e8' } };
+function drawSpecial() {
+  const s = app.game.special; if (!s) return;
+  const c = OZEL[s.kind].col, y = s.y + Math.sin(app.t * 3) * 3, r = T.SPECIAL.r;
+  ctx.fillStyle = 'rgba(15,25,22,0.55)'; ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, 7); ctx.fill();
+  chalkCircle(s.x, s.y, r + Math.sin(app.t * 5) * 2, c, 3, 61);
+  ozelSimge(s.kind, s.x, y, 1);
+}
+function ozelSimge(kind, x, y, k) {
+  const c = OZEL[kind].col;
+  if (kind === 'duvar') { chalkRect(x - 13 * k, y - 9 * k, 26 * k, 18 * k, c, 2.5, 62); chalkLine([[x - 13 * k, y], [x + 13 * k, y]], c, 2, 63); chalkLine([[x, y - 9 * k], [x, y]], c, 2, 64); chalkLine([[x + 6 * k, y], [x + 6 * k, y + 9 * k]], c, 2, 65); }
+  else if (kind === 'ates') chalkLine([[x, y + 12 * k], [x - 10 * k, y + 5 * k], [x - 7 * k, y - 5 * k], [x - 2 * k, y - 1 * k], [x + 2 * k, y - 14 * k], [x + 10 * k, y + 2 * k], [x + 7 * k, y + 10 * k]], c, 3, 66, true, 1);
+  else { ctx.save(); ctx.translate(x, y); ctx.rotate(-0.4); chalkRect(-13 * k, -7 * k, 26 * k, 14 * k, c, 2.5, 67); hatch(-13 * k, -7 * k, 12 * k, 14 * k, c, 5, 68, 0.7); ctx.restore(); }
+}
+// tebeşir duvarı: kalın gövde, tuğla çentikleri, çizen takımın renginde kenar
+function drawWall(p) {
+  const left = T.SPECIAL.wallLife - p.age, a = p.live ? 1 : Math.max(0, Math.min(1, left / 1.5)) * (left < 2.5 ? 0.65 + 0.35 * Math.sin(app.t * 18) : 1), pts = p.pts.map(q => [q.x, q.y]);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const [w, c, al] of [[T.SPECIAL.wallW * 2 + 6, PAL.takim[p.team], 0.9], [T.SPECIAL.wallW * 2, PAL.takimKoyu[p.team], 1]]) { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.globalAlpha = al * a; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
+  ctx.globalAlpha = 0.9 * a; ctx.strokeStyle = PAL.tebesir; ctx.lineWidth = 2;
+  for (let i = 1; i < pts.length; i++) { const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1], l = Math.sqrt(dx * dx + dy * dy) || 1, k = T.SPECIAL.wallW; ctx.beginPath(); ctx.moveTo(pts[i][0] - dy / l * k, pts[i][1] + dx / l * k); ctx.lineTo(pts[i][0] + dy / l * k, pts[i][1] - dx / l * k); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
 function drawPaths() {
   const g = app.game;
   for (const p of g.paths) {
@@ -493,10 +531,12 @@ function drawPaths() {
     const blink = !p.live && p.age > T.PATH.life - 2.5 ? (0.6 + 0.4 * Math.sin(app.t * 18)) : 1;
     const a = Math.max(0, fade) * blink;
     if (p.pts.length < 2) continue;
+    if (p.kind === 'duvar') { drawWall(p); continue; }
+    const yc = p.kind === 'ates' ? OZEL.ates.col : PAL.yol;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     // geniş yarı saydam şerit (etki alanı)
     ctx.beginPath(); p.pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y));
-    ctx.strokeStyle = PAL.yol; ctx.globalAlpha = 0.13 * a; ctx.lineWidth = T.PATH.w * 2; ctx.stroke();
+    ctx.strokeStyle = yc; ctx.globalAlpha = 0.13 * a; ctx.lineWidth = T.PATH.w * 2; ctx.stroke();
     // kenarlar: çizen takımın renginde ince noktalı iki çizgi
     ctx.globalAlpha = 0.8 * a; ctx.lineWidth = 2.5; ctx.strokeStyle = PAL.takim[p.team]; ctx.lineCap = 'butt';
     ctx.setLineDash([3, 9]);
@@ -513,9 +553,9 @@ function drawPaths() {
     ctx.setLineDash([]); ctx.lineCap = 'round';
     // orta tebeşir çizgisi
     ctx.globalAlpha = a;
-    chalkLine(p.pts.map(q => [q.x, q.y]), PAL.yol, 3.5, p.owner * 31 + p.pts.length % 3, false, 0.9);
+    chalkLine(p.pts.map(q => [q.x, q.y]), yc, 3.5, p.owner * 31 + p.pts.length % 3, false, 0.9);
     // yön okları (çizildiği yön: güçlü itme)
-    ctx.globalAlpha = 0.85 * a; ctx.strokeStyle = PAL.yol; ctx.lineWidth = 3;
+    ctx.globalAlpha = 0.85 * a; ctx.strokeStyle = yc; ctx.lineWidth = 3;
     const step = 4, off = Math.floor(app.t * 6) % step;
     for (let i = 1 + off; i < p.pts.length - 1; i += step) {
       const q0 = p.pts[i - 1], q1 = p.pts[i];
@@ -542,6 +582,7 @@ function drawBall() {
   ctx.strokeStyle = PAL.gulle; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.8;
   ctx.beginPath(); ctx.moveTo(-b.r * 0.6, -4); ctx.lineTo(b.r * 0.6, -4); ctx.moveTo(-b.r * 0.4, 6); ctx.lineTo(b.r * 0.5, 6); ctx.stroke();
   ctx.restore(); ctx.globalAlpha = 1;
+  if (b.hot > 0) { ctx.globalAlpha = Math.min(1, b.hot) * 0.5; ctx.fillStyle = OZEL.ates.col; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 9 + Math.sin(app.t * 30) * 3, 0, 7); ctx.fill(); ctx.globalAlpha = 1; chalkCircle(b.x, b.y, b.r + 5, OZEL.ates.col, 4, 90); }
   chalkCircle(b.x, b.y, b.r, b.last >= 0 ? PAL.takim[b.last] : PAL.gulle, 3.5, 88);
   const v = T.len(b.vx, b.vy);
   if (v > T.BALL.minDmgV) { ctx.globalAlpha = Math.min(1, (v - T.BALL.minDmgV) / 200); chalkCircle(b.x, b.y, b.r + 7, PAL.yol, 2, 89); ctx.globalAlpha = 1; }
@@ -584,6 +625,7 @@ function drawHero(h, i) {
   ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 7, Math.PI * 0.6, Math.PI * 2.4); ctx.stroke();
   ctx.strokeStyle = h.dry ? '#c46' : PAL.yol; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 7, Math.PI * 0.6, Math.PI * (0.6 + 1.8 * ink)); ctx.stroke();
+  if (h.kind) ozelSimge(h.kind, h.x + h.r + 14, h.y - h.r - 14, 0.75);       // elindeki özel tebeşir
   const tag = TAGS[app.game.ctrl[i]];
   if (tag) text(tag, h.x, h.y + h.r + 20, 14, col);
 }
@@ -635,6 +677,7 @@ function drawGame() {
   if (app.shake > 0) ctx.translate((Math.random() - 0.5) * app.shake, (Math.random() - 0.5) * app.shake);
   drawField();
   drawPaths();
+  drawSpecial();
   drawCastle(0); drawCastle(1);
   drawBall();
   g.heroes.forEach(drawHero);
@@ -748,8 +791,9 @@ function drawHelp() {
     ['Risk', 'Kaleye açtığın otoyolu rakip de kullanır: geri vurulan gülle sana döner.'],
     ['Vuruş', 'Düşmanı iter, can götürür (3 can, 3 sn sonra kalede doğarsın). Dosta vuruş yok.'],
     ['Tebeşir', 'Sarı yay tebeşirini gösterir; bitince yeni yol için tuşu bırak.'],
+    ['Özel', 'Ortada belirir. Duvar durdurur, ateş gülleyi yakar, silgi rakip yolları siler.'],
   ];
-  L.forEach((r, i) => { text(r[0], 230, 160 + i * 46, 20, PAL.yol, 'left'); text(r[1], 360, 160 + i * 46, 18, PAL.tebesir, 'left'); });
+  L.forEach((r, i) => { text(r[0], 230, 150 + i * 43, 20, PAL.yol, 'left'); text(r[1], 360, 150 + i * 43, 17, PAL.tebesir, 'left'); });
   text('1P: WASD · vur F/Boşluk · yol G/Sol Shift      2P: Oklar/IJKL · vur Enter/O · yol Sağ Shift/U', 640, 555, 16, PAL.soluk);
   text('Oyun kolu: sol çubuk · A/X vur · RB/B yol', 640, 585, 16, PAL.soluk);
   text('Esc / Enter: geri', 640, 630, 16, PAL.soluk);

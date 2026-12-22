@@ -16,6 +16,7 @@ and JavaScript, no dependencies.
 - Ortada doğan gülleyi karşı kaleye vur: hızlı çarpan gülle burçları yıkar. Dört burcu yıkan kazanır; süre biterse sağlam kalan kale kazanır.
 - **Yol tuşunu basılı tutunca arkanda tebeşir yol kalır.** Yolun üstündeki herkes kayar: sen, takım arkadaşın, rakip ve gülle. Çizdiğin yönde hızlı, ters yönde yavaş ama kaygan.
 - Kaleye açtığın otoyolu rakip de kullanır. Tebeşir sınırlıdır, yol 14 saniyede silinir.
+- **Özel tebeşirler:** orta çizgide sırayla çıkar, üstünden geçen alır ve sonraki çizimi değişir. **Duvar** gülleyi geri sektirir, **ateş** üstünden geçen gülleyi tutuşturur (daha çok hasar), **silgi** başkasının yolunu siler.
 - Kahramanın 3 canı var; nakavt olan 3 saniye sonra kendi kalesinde doğar.
 
 ## Kontroller
@@ -60,9 +61,12 @@ Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla ve t
 
 ## Sürüm
 
+- `v0.3.0`: özel tebeşirler (duvar, ateş, silgi), botlar da kullanır; müzik ve menüde müzik ayarı.
 - `v0.2.0`: öğretici (6 adım), üç arena (Kayalık, Geçit, Dağınık; varsayılan Karışık), duraklatmadan dönüşte boşa vuruş düzeltildi.
 - `v0.1.0`: ilk oynanabilir prototip.
 
 ## Lisans
 
-MIT. Bkz. [LICENSE](LICENSE).
+Kod MIT. Bkz. [LICENSE](LICENSE).
+
+Müzik: "Sketchbook 2024-01-24_02", Abstraction (Tallbeard Studios), [FREE Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle), CC0. Ayrıntı: `muzik/KAYNAK.txt`.

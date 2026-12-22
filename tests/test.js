@@ -189,5 +189,33 @@ test('arenalarda_bot_maclari_biter', () => {
   }
 });
 
+test('duvar_gulleyi_ve_rakibi_durdurur', () => {
+  const g = new T.Game({ seed: 3, ctrl: ['oyuncu1', 'bos', 'oyuncu2', 'bos'] }); const [h, , e] = g.heroes;
+  h.x = 420; h.y = T.CY - 90; h.kind = 'duvar';
+  for (let i = 0; i < 50; i++) g.step(1 / 60, [{ mx: 0, my: 1, draw: true }]);
+  g.step(1 / 60, []); const p = g.paths[0]; ok(p && p.kind === 'duvar' && h.kind === null, 'duvar cizilmedi');
+  h.x = 300; h.y = 640; g.ball = { x: 520, y: T.CY, vx: -650, vy: 0, r: T.BALL.r, last: 1, lastId: 2, spin: 0 };
+  e.x = 560; e.y = T.CY + 40;
+  let mn = 999; for (let i = 0; i < 60; i++) { g.step(1 / 60, [null, null, { mx: -1, my: 0 }]); if (g.ball) mn = Math.min(mn, g.ball.x); mn = Math.min(mn, e.x); }
+  ok(mn > 418, 'duvardan gecti ' + mn);
+  for (let i = 0; i < 60 * 10; i++) g.step(1 / 60, []); ok(!g.paths.includes(p), 'duvar silinmedi');
+});
+test('ates_yolu_gulleyi_yakar_ve_silgi_siler', () => {
+  const g = new T.Game({ seed: 3, ctrl: ['oyuncu1', 'bos', 'bos', 'bos'] });
+  g.paths.push({ team: 0, owner: 0, kind: 'ates', live: false, age: 0, pts: [{ x: 700, y: T.CY }, { x: 900, y: T.CY }] });
+  g.paths.push({ team: 1, owner: 2, kind: null, live: false, age: 0, pts: [{ x: 700, y: 120 }, { x: 900, y: 120 }] });
+  g.ball = { x: 690, y: T.CY, vx: 400, vy: 0, r: T.BALL.r, last: 0, lastId: 0, spin: 0 };
+  let ign = false; for (let i = 0; i < 20; i++) { g.step(1 / 60, []); for (const e of g.drain()) if (e.type === 'ignite') ign = true; }
+  ok(ign && g.ball.hot > 0, 'gulle yanmadi');
+  g.special = { x: 500, y: 500, kind: 'silgi', t: 0 }; g.heroes[0].x = 500; g.heroes[0].y = 500; g.step(1 / 60, []);
+  ok(g.paths.every(p => p.team === 0) && g.paths.length === 1 && !g.special, 'silgi calismadi');
+});
+test('ozel_tebesir_bos_yerde_dogar', () => {
+  for (const arena of [0, 1, 2]) for (let s = 1; s < 20; s++) {
+    const g = new T.Game({ seed: s, ctrl: ['bos', 'bos', 'bos', 'bos'], arena }); for (let i = 0; i < 60 * 13; i++) g.step(1 / 60, []);
+    ok(g.special && g.rocks.every(k => T.len(k.x - g.special.x, k.y - g.special.y) > k.r + T.SPECIAL.r), 'ozel tebesir kayada');
+  }
+});
+
 console.log(`SONUC: ${passed} gecti, ${failed} kaldi`);
 process.exit(failed ? 1 : 0);

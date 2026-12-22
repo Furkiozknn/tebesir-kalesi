@@ -24,6 +24,9 @@
   const PATH = { w: 24, life: 14, push: 950, maxV: 540, ctrl: 0.22, friction: 0.35, rev: 0.35 };   // rev: çizim yönünün tersine itme oranı
   const BALL = { r: 22, kick: 600, friction: 1.25, spawnDelay: 3.5, minDmgV: 170, hurtV: 250 };
   const MATCH = 180, OVERTIME = 60;
+  // özel tebeşirler: orta çizgide belirir; alanın sıradaki çizgisi özel olur (silgi hemen çalışır)
+  const SPECIAL = { first: 12, gap: 14, r: 26, wallW: 7, wallLife: 9, fire: 3.2, fireDmg: 3 };
+  const KINDS = ['duvar', 'ates', 'silgi'];
 
   // ------------------------------------------------------------------ yardımcılar
   function mulberry32(a) {
@@ -66,11 +69,12 @@
       for (let i = 0; i < 4; i++) {
         const team = i < 2 ? 0 : 1;
         this.heroes.push({ id: i, team, role: i % 2 === 0 ? 'hucum' : 'savunma', r: HERO.r, x: 0, y: 0, vx: 0, vy: 0, face: team ? Math.PI : 0,
-          hp: HERO.hp, dead: 0, cd: 0, ccd: 0, inv: 0, speedMul: 1, ink: INK.max, drawing: null, onPath: false, swing: 0,
-          stats: { hits: 0, kills: 0, ballHits: 0, castleDmg: 0, inkUsed: 0, pathTime: 0, enemyPathTime: 0 } });
+          hp: HERO.hp, dead: 0, cd: 0, ccd: 0, inv: 0, speedMul: 1, ink: INK.max, drawing: null, kind: null, onPath: false, swing: 0,
+          stats: { hits: 0, kills: 0, ballHits: 0, castleDmg: 0, inkUsed: 0, specials: 0, pathTime: 0, enemyPathTime: 0 } });
       }
       this.heroes.forEach(h => this.placeHome(h));
       this.ball = null; this.ballT = 1.0;
+      this.special = null; this.specialT = opts.special === false ? Infinity : SPECIAL.first; this.sr = mulberry32(this.seed ^ 0x2f1b);   // ayrı akış: maçın öbür rastgeleliğini bozmaz
       this.bots = this.heroes.map(h => this.ctrl[h.id] === 'bot' ? new Bot(this, h, this.skill[h.id]) : null);
     }
     emit(type, data) { this.events.push(Object.assign({ type }, data || {})); }
@@ -90,6 +94,7 @@
     pathAt(x, y, extra) {
       let best = null, bd = (PATH.w + (extra || 0)) ** 2;
       for (const p of this.paths) {
+        if (p.kind === 'duvar') continue;                      // duvar kaydırmaz, durdurur
         const pts = p.pts;
         for (let i = 1; i < pts.length; i++) {
           const n = segNear(x, y, pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
@@ -127,13 +132,49 @@
         this.stepHero(h, inp, dt);
       }
       this.separate();
+      this.stepSpecial(dt);
       this.stepBall(dt);
       for (const p of this.paths) p.age += dt;
       const before = this.paths.length;
-      this.paths = this.paths.filter(p => p.age < PATH.life || p.live);
+      this.paths = this.paths.filter(p => p.age < (p.kind === 'duvar' ? SPECIAL.wallLife : PATH.life) || p.live);
       if (this.paths.length < before) this.emit('pathfade');
       for (const c of this.castles) c.hit = Math.max(0, c.hit - dt);
       this.checkEnd();
+    }
+
+    stepSpecial(dt) {
+      if (!this.special) {
+        this.specialT -= dt;
+        if (this.specialT > 0) return;
+        const ys = []; for (let y = F.y0 + 50; y <= F.y1 - 50; y += 5) if (Math.abs(y - CY) > 80 && this.rocks.every(k => len(k.x - 640, k.y - y) > k.r + SPECIAL.r + 4)) ys.push(y);
+        this.special = { x: 640, y: ys[Math.floor(this.sr() * ys.length)], kind: KINDS[Math.floor(this.sr() * 3)], t: 0 };
+        this.emit('special', { x: this.special.x, y: this.special.y, kind: this.special.kind });
+        return;
+      }
+      const s = this.special; s.t += dt;
+      for (const h of this.heroes) {
+        if (h.dead > 0 || len(h.x - s.x, h.y - s.y) > h.r + SPECIAL.r) continue;
+        h.ink = INK.max; h.stats.specials++;
+        if (s.kind === 'silgi') { const n = this.paths.length; this.paths = this.paths.filter(p => p.team === h.team); for (const o of this.heroes) if (o.team !== h.team && o.drawing) { o.drawing = null; o.dry = true; } this.emit('erase', { id: h.id, n: n - this.paths.length }); }
+        else h.kind = s.kind;
+        this.emit('specialget', { id: h.id, kind: s.kind, x: s.x, y: s.y });
+        this.special = null; this.specialT = SPECIAL.gap;
+        return;
+      }
+    }
+    // tebeşir duvarı: gülleyi ve rakibi durdurur, çizen takım içinden geçer
+    collideWalls(o, r, bounce, isBall) {
+      for (const p of this.paths) {
+        if (p.kind !== 'duvar' || (!isBall && p.team === o.team)) continue;
+        for (let i = 1; i < p.pts.length; i++) {
+          const n = segNear(o.x, o.y, p.pts[i - 1].x, p.pts[i - 1].y, p.pts[i].x, p.pts[i].y);
+          const dx = o.x - n.x, dy = o.y - n.y, d = len(dx, dy), m = r + SPECIAL.wallW;
+          if (d >= m || d === 0) continue;
+          const nx = dx / d, ny = dy / d; o.x = n.x + nx * m; o.y = n.y + ny * m;
+          const dn = o.vx * nx + o.vy * ny;
+          if (dn < 0) { o.vx -= (1 + bounce) * dn * nx; o.vy -= (1 + bounce) * dn * ny; if (isBall && dn < -60) this.emit('chalkwall', { x: n.x, y: n.y }); }
+        }
+      }
     }
 
     stepHero(h, inp, dt) {
@@ -165,12 +206,14 @@
         h.vx += (tx - h.vx) * k; h.vy += (ty - h.vy) * k;
       }
       h.x += h.vx * dt; h.y += h.vy * dt;
+      this.collideWalls(h, HERO.r, 0.1, false);
       this.collideWorld(h, HERO.r, 0.2);
       // çizim
       if (!inp.draw) h.dry = false;                          // tebeşir bitince yeni yol için tuşu bırakmak gerekir
       if (this.pathsOn && inp.draw && !h.dry && h.ink > INK.step) {
         if (!h.drawing) {
-          h.drawing = { team: h.team, owner: h.id, pts: [{ x: h.x, y: h.y }], age: 0, live: true };
+          h.drawing = { team: h.team, owner: h.id, pts: [{ x: h.x, y: h.y }], age: 0, live: true, kind: h.kind };
+          h.kind = null;
           this.paths.push(h.drawing);
           this.emit('drawstart', { id: h.id });
         } else {
@@ -263,7 +306,8 @@
       }
       const b = this.ball;
       const onP = this.pathsOn ? this.slide(b, dt, PATH.maxV + 120, PATH.push * 1.3) : null;
-      b.onPath = !!onP;
+      b.onPath = !!onP; b.hot = Math.max(0, (b.hot || 0) - dt);
+      if (onP && onP.path.kind === 'ates') { if (!b.hot) this.emit('ignite', { x: b.x, y: b.y }); b.hot = SPECIAL.fire; }
       const k = Math.exp(-(onP ? (onP.with ? 0.25 : 0.8) : BALL.friction) * dt);
       b.vx *= k; b.vy *= k;
       b.x += b.vx * dt; b.y += b.vy * dt;
@@ -274,10 +318,10 @@
         const r = castleRect(t), cp = rectPoint(r, b.x, b.y);
         if (len(cp.x - b.x, cp.y - b.y) < b.r) {
           if (v >= BALL.minDmgV) {
-            const dmg = clamp(Math.round(v / 85), 2, 7);
+            const dmg = clamp(Math.round(v / 85), 2, 7) + (b.hot > 0 ? SPECIAL.fireDmg : 0);
             const by = b.lastId >= 0 ? this.heroes[b.lastId] : null;
             this.damageCastle(t, cp.y, dmg, by && by.team !== t ? by : null);
-            this.emit('ballbreak', { x: b.x, y: b.y });
+            this.emit('ballbreak', { x: b.x, y: b.y, hot: b.hot > 0 });
             this.ball = null; this.ballT = BALL.spawnDelay;
             return;
           }
@@ -308,6 +352,7 @@
           h.x += nx * o * 0.6; h.y += ny * o * 0.6; b.x -= nx * o * 0.4; b.y -= ny * o * 0.4;
         }
       }
+      this.collideWalls(b, b.r, 0.75, true);
       this.collideWorld(b, b.r, 0.7, true);
     }
 
@@ -436,6 +481,15 @@
         if (g.time - this.t0 < 3) { this.goal = { x: sx, y: sy }; return; }
       }
       this.mode = 'bekle'; this.t0 = undefined;
+      if (this.skill >= 1 && h.kind === 'duvar' && g.pathsOn) {       // duvarı kendi kalesinin önüne çek
+        const sx = oc.x + front * 150, sy = CY - 80;
+        if (len(sx - h.x, sy - h.y) < 30) { this.mode = 'yol'; this.dir = { x: 0, y: 1 }; this.drawLeft = 0.85; this.goal = { x: h.x, y: h.y + 140 }; return; }
+        if (h.role === 'savunma' || len(sx - h.x, sy - h.y) < 420) { this.goal = { x: sx, y: sy }; return; }
+      }
+      if (g.special && this.skill >= 1 && h.role === 'hucum') {        // özel tebeşir yakınsa al
+        const s = g.special, d = len(s.x - h.x, s.y - h.y);
+        if (d < 260 + this.skill * 60 && (!b || len(b.x - h.x, b.y - h.y) > 90)) { this.goal = { x: s.x, y: s.y }; return; }
+      }
       // kaleme dayanan düşman her şeyden önce gelir (savunma)
       if (h.role === 'savunma') {
         let near = null, nd = 260;
@@ -498,5 +552,5 @@
     }
   }
 
-  return { W, H, F, CY, CASTLE, CASTLE_X, ROCKS, ARENAS, HERO, INK, PATH, BALL, MATCH, OVERTIME, Game, Bot, castleRect, mulberry32, len, clamp };
+  return { W, H, F, CY, CASTLE, CASTLE_X, ROCKS, ARENAS, HERO, INK, PATH, BALL, SPECIAL, MATCH, OVERTIME, Game, Bot, castleRect, mulberry32, len, clamp };
 }));

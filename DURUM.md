@@ -2,7 +2,11 @@
 
 Çalışma adı: Kale Yıkma (BESINCI-GRUP madde 20). HTML5 Canvas + saf JavaScript; kurulum ve bağımlılık yok. Görsel ve ses tamamen kodla üretiliyor.
 
-- **Sürüm:** 0.2 (2026-12-19): öğretici, 3 arena, arayüz tuşu düzeltmesi. 0.1 (2026-12-18): ilk oynanabilir prototip.
+- **Sürüm:** 0.3 (2026-12-22): özel tebeşirler ve müzik. 0.2 (2026-12-19): öğretici, 3 arena, arayüz tuşu düzeltmesi. 0.1 (2026-12-18): ilk oynanabilir prototip.
+- **0.3'te gelenler:** orta çizgide duvar/ateş/silgi tebeşiri doğar (`SPECIAL`, `KINDS`, `stepSpecial`, `collideWalls`, `b.hot`).
+  - 24 bot maçı: 233 alma, 52 tutuşturma, 29 yanan gülle vuruşu, 76 silme, 39 duvardan sekme; galibiyet 10–14.
+  - Kapalı şekil çizme denendi, olmadı: kahraman kendi yolunda kaydığı için çizgi kapanmıyor.
+  - Müzik `muzik/tahta.ogg` (CC0, `muzik/KAYNAK.txt`); kulakla denenmedi. Testler 21/0.
 - **0.2'de gelenler** (rekabet incelemesi dersleri: "öğretici şart", "içerik az"):
   - **Öğretici:** 6 adımlı kip. Adımlar: yürü, kuklaya vur, yol çiz, yolda kay, gülleye vur, gülleyi kaleye vur. Rakip yok, saat işlemez. İlk açılışta menüde öğretici seçili gelir; bitince Enter tek oyunculu maç açar. Kolay bot son adımı 20 denemenin 20'sinde 6–14 sn'de yaptı.
   - **Arenalar:** Kayalık (eski), Geçit (ortada kaya duvarı), Dağınık (yan kayalar). Menüde seçilir; varsayılan "Karışık", her maç başka arena. Kayalar noktaya göre simetrik, yani iki takım için adil (testli).
