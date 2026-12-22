@@ -63,6 +63,7 @@ Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla dene
 
 ## Sürüm
 
+- `v0.6.1`: dokunmatik menü iki sütun ve büyük; duraklatma panelinde Devam ve Ana menü düğmeleri; dik tutunca uyarı oyunu durdurur, girmeyi engellemez. Android geri tuşu oyunu duraklatır, sayfadan çıkarmaz; duraklatınca dil ve ses düğmeleri skoru örtmez, menüde sürüm yazar.
 - `v0.6.0`: Turnuva: sekiz takım, üç tur, kura tablosu; her rakip takımın kendi huyu var, kaybeden elenir. Ayrıca telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.
 - `v0.5.1`: itch.io tam ekran düğmesi sağ alttaki ses ve paylaş düğmelerini örtmüyor.
 - `v0.5.0`: İngilizce arayüz (menüdeki düğme), genel ses seviyesi ve oyun sonunda skor paylaşma.

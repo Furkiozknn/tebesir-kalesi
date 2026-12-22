@@ -279,8 +279,10 @@ cv.addEventListener('mousemove', e => {
 
 // ------------------------------------------------------------------ menü düzeni
 const MENU_X = 640, MENU_Y0 = 242, MENU_STEP = 36;
+// dokunmatikte iki sütun: 36 birimlik satır parmak için küçük kalıyordu
+const menuYer = i => Ortak.dok ? { x: i % 2 ? 865 : 415, y: 262 + (i >> 1) * 64, h: 32 } : { x: MENU_X, y: MENU_Y0 + i * MENU_STEP, h: 18 };
 function menuHit(x, y) {
-  for (let i = 0; i < MENU.length; i++) { const yy = MENU_Y0 + i * MENU_STEP; if (Math.abs(y - yy) < 18 && Math.abs(x - MENU_X) < 200) return i; }
+  for (let i = 0; i < MENU.length; i++) { const p = menuYer(i); if (Math.abs(y - p.y) < p.h && Math.abs(x - p.x) < 210) return i; }
   return -1;
 }
 function menuDo(i) {
@@ -339,7 +341,7 @@ function uiClick(x, y) {
     if (g.state === 'over' && app.endT > 0.8) {
       if (Math.abs(y - 596) < 22 && Math.abs(x - 540) < 90) sonra();
       else if (Math.abs(y - 596) < 22 && Math.abs(x - 740) < 90) app.screen = 'menu';
-    } else if (app.paused) app.paused = false;
+    } else if (app.paused) { if (Ortak.dok && x > 640) app.screen = 'menu'; if (!Ortak.dok || Math.abs(x - 640) < 200) app.paused = false; }
   }
 }
 
@@ -736,6 +738,7 @@ function panel(x, y, w, h) {
 function drawPause() {
   panel(440, 250, 400, 220);
   text('DURAKLATILDI', 640, 300, 36, PAL.tebesir);
+  if (Ortak.dok) { chalkRect(460, 350, 170, 76, PAL.tebesir, 3, 301); text('Devam', 545, 388, 26, PAL.tebesir); chalkRect(650, 350, 170, 76, PAL.soluk, 3, 302); text('Ana menü', 735, 388, 26, PAL.soluk); return; }
   text('Enter / Boşluk: devam', 640, 360, 20, PAL.soluk);
   text('M: ana menü', 640, 395, 20, PAL.soluk);
 }
@@ -799,12 +802,13 @@ function drawMenu() {
   drawTitle(130, 74);
   text('Yolu sen çiz, kaleyi sen yık. Ama yol herkesi kaydırır.', 640, 205, 20, PAL.soluk);
   MENU.forEach((m, i) => {
-    const y = MENU_Y0 + i * MENU_STEP, sel = i === app.sel;
-    if (sel) { chalkLine([[452, y + 18], [828, y + 18]], PAL.yol, 3, 400 + i); text('›', 450, y, 30, PAL.yol); }
-    text(m.label(), MENU_X, y, sel ? 28 : 24, sel ? PAL.yol : PAL.tebesir);
+    const { x, y } = menuYer(i), sel = i === app.sel;
+    if (Ortak.dok) chalkRect(x - 210, y - 27, 420, 54, sel ? PAL.yol : PAL.soluk, sel ? 3 : 2, 400 + i);
+    else if (sel) { chalkLine([[452, y + 18], [828, y + 18]], PAL.yol, 3, 400 + i); text('›', 450, y, 30, PAL.yol); }
+    text(m.label(), x, y, sel ? 28 : 24, sel ? PAL.yol : PAL.tebesir);
   });
   const d = MENU[app.sel].desc;
-  if (d) text(d, 640, MENU_Y0 + MENU.length * MENU_STEP + 4, 17, PAL.soluk);
+  if (d) text(d, 640, Ortak.dok ? 650 : MENU_Y0 + MENU.length * MENU_STEP + 4, 17, PAL.soluk);
   text('Yukarı/aşağı + Enter ya da fare · tek klavyede iki kişi', 640, H - 32, 15, PAL.soluk);
 }
 // kura tablosu: soldan sağa çeyrek, yarı, final ve kupa
@@ -873,7 +877,7 @@ function frame(now) {
   let dt = (now - last) / 1000; last = now;
   if (dt > 0.1) dt = 0.1;
   fpsT += dt; fpsN++; if (fpsT >= 0.5) { app.fps = fpsN / fpsT; fpsT = 0; fpsN = 0; }
-  acc += dt;
+  acc = window.Dokunmatik.dik ? 0 : acc + dt;
   const STEP = 1 / 60;
   let n = 0;
   const t0 = performance.now();
@@ -908,17 +912,17 @@ if (params.has('mod') || params.has('demo')) {
 if (params.get('sahne') === 'yardim') app.screen = 'yardim';
 if (params.has('ileri')) { const n = Math.round(Number(params.get('ileri')) * 60); for (let i = 0; i < n; i++) update(1 / 60); }
 if (params.get('sahne') === 'son' && app.game) { app.count = 0; while (app.game.state === 'play') { app.game.step(1 / 60); app.game.drain(); } app.game.drain(); app.endT = 2; onOver({ winner: app.game.winner }); }
-// Telefon tuşları: yalnız oyun sırasında; duraklatınca Devam ve Menü.
+// Telefon tuşları: yalnız oyun sırasında.
 window.Dokunmatik({
   cubuk: ['KeyA', 'KeyD', 'KeyW', 'KeyS'],
   duzen: () => {
     const g = app.game;
-    if (app.screen !== 'oyun' || !g || app.mode === 'izle' || g.state === 'over' || (app.tut && app.tut.done)) return null;
-    return app.paused ? [{ ad: 'Devam', tus: 'Enter' }, { ad: 'Menü', tus: 'KeyM' }] : [{ ad: 'Vur', tus: 'KeyF' }, { ad: 'Yol çiz', tus: 'KeyG' }];
+    if (app.screen !== 'oyun' || !g || app.mode === 'izle' || g.state === 'over' || (app.tut && app.tut.done) || app.paused) return null;   // duraklatınca düğmeler panelin içinde
+    return [{ ad: 'Vur', tus: 'KeyF' }, { ad: 'Yol çiz', tus: 'KeyG' }];
   },
 });
 // dil, ses seviyesi, paylaşma
-Ortak.kur({ adres: 'https://furkiozknn.github.io/tebesir-kalesi/', menude: () => app.screen === 'menu' || app.screen === 'turnuva' || (app.screen === 'oyun' && app.paused),
+Ortak.kur({ adres: 'https://furkiozknn.github.io/tebesir-kalesi/', menude: () => app.screen === 'menu' || app.screen === 'turnuva' || (app.screen === 'oyun' && app.paused), ust: () => app.screen === 'oyun' ? cv.getBoundingClientRect().height * 0.18 : 0,
   paylas: () => app.screen !== 'oyun' || !app.game || app.game.state !== 'over' || app.mode === 'izle' || app.tut ? '' : `Tebeşir Kalesi'nde maç bitti: MAVİ ${app.game.castleHp(0)} – KIRMIZI ${app.game.castleHp(1)}. Kaleni yıkabilir miyim?` });
 requestAnimationFrame(frame);
 })();
