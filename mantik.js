@@ -69,12 +69,15 @@
       for (let i = 0; i < 4; i++) {
         const team = i < 2 ? 0 : 1;
         this.heroes.push({ id: i, team, role: i % 2 === 0 ? 'hucum' : 'savunma', r: HERO.r, x: 0, y: 0, vx: 0, vy: 0, face: team ? Math.PI : 0,
-          hp: HERO.hp, dead: 0, cd: 0, ccd: 0, inv: 0, speedMul: 1, ink: INK.max, drawing: null, kind: null, onPath: false, swing: 0,
+          hp: HERO.hp, dead: 0, cd: 0, ccd: 0, inv: 0, speedMul: 1, ink: INK.max, inkMax: INK.max, drawing: null, kind: null, onPath: false, swing: 0,
           stats: { hits: 0, kills: 0, ballHits: 0, castleDmg: 0, inkUsed: 0, specials: 0, pathTime: 0, enemyPathTime: 0 } });
       }
       this.heroes.forEach(h => this.placeHome(h));
       this.ball = null; this.ballT = 1.0;
       this.special = null; this.specialT = opts.special === false ? Infinity : SPECIAL.first; this.sr = mulberry32(this.seed ^ 0x2f1b);   // ayrı akış: maçın öbür rastgeleliğini bozmaz
+      // market donanımı (yalnız botlara karşı): mavi takımdaki insan oyuncular ve kale; verilmezse kurallar aynıdır
+      const ek = opts.ek || null; this.harc = [ek ? ek.harc | 0 : 0, 0]; this.nobetci = ek ? ek.nobetci | 0 : 0; this.zil = 0;
+      if (ek) { this.castles[0].seg.fill(CASTLE.segHp + this.harc[0]); for (const h of this.heroes) if (h.team === 0 && this.ctrl[h.id] !== 'bot') { h.ink = h.inkMax = INK.max * (1 + (ek.murekkep || 0)); h.speedMul = 1 + (ek.hiz || 0); } }
       this.bots = this.heroes.map(h => this.ctrl[h.id] === 'bot' ? new Bot(this, h, this.skill[h.id]) : null);
     }
     emit(type, data) { this.events.push(Object.assign({ type }, data || {})); }
@@ -87,7 +90,7 @@
       h.vx = h.vy = 0; h.face = h.team ? Math.PI : 0; h.drawing = null;
     }
     castleHp(t) { return this.castles[t].seg.reduce((a, b) => a + b, 0); }
-    castleMax() { return CASTLE.seg * CASTLE.segHp; }
+    castleMax(t) { return CASTLE.seg * (CASTLE.segHp + (this.harc[t] || 0)); }
 
     // ---------------------------------------------------------------- yol
     // Yolun en yakın parçası (PATH.w içinde): teğet birim vektörü döner
@@ -125,10 +128,10 @@
     step(dt, inputs) {
       if (this.state !== 'play') return;
       this.time += dt;
-      this.left -= dt;
+      this.left -= dt; this.zil = Math.max(0, this.zil - dt);
       for (const h of this.heroes) {
         let inp = (inputs && inputs[h.id]) || { mx: 0, my: 0, hit: false, draw: false };
-        if (this.bots[h.id]) inp = this.bots[h.id].think(dt);
+        if (this.bots[h.id] && !(this.zil > 0 && h.team === 1)) inp = this.bots[h.id].think(dt);   // zil çalınca kırmızılar kalakalır
         this.stepHero(h, inp, dt);
       }
       this.separate();
@@ -154,7 +157,7 @@
       const s = this.special; s.t += dt;
       for (const h of this.heroes) {
         if (h.dead > 0 || len(h.x - s.x, h.y - s.y) > h.r + SPECIAL.r) continue;
-        h.ink = INK.max; h.stats.specials++;
+        h.ink = h.inkMax; h.stats.specials++;
         if (s.kind === 'silgi') { const n = this.paths.length; this.paths = this.paths.filter(p => p.team === h.team); for (const o of this.heroes) if (o.team !== h.team && o.drawing) { o.drawing = null; o.dry = true; } this.emit('erase', { id: h.id, n: n - this.paths.length }); }
         else h.kind = s.kind;
         this.emit('specialget', { id: h.id, kind: s.kind, x: s.x, y: s.y });
@@ -184,7 +187,7 @@
         if (h.dead <= 0) { h.hp = HERO.hp; this.placeHome(h); h.inv = 1.2; this.emit('respawn', { id: h.id, x: h.x, y: h.y }); }
         return;
       }
-      h.ink = Math.min(INK.max, h.ink + INK.regen * dt * (h.drawing ? 0 : 1));
+      h.ink = Math.min(h.inkMax, h.ink + INK.regen * dt * (h.drawing ? 0 : 1));
       let mx = inp.mx || 0, my = inp.my || 0;
       const ml = len(mx, my);
       if (ml > 1) { mx /= ml; my /= ml; }
@@ -237,6 +240,9 @@
       else this.emit('drawend', { id: h.id, n: p.pts.length });
     }
 
+    // cepten: ateş tebeşiri sıradaki çizgiyi ateş yapar; zil kırmızı botları 4 sn durdurur
+    cepAtes(h) { if (this.state !== 'play' || h.dead > 0 || h.kind || h.drawing) return false; h.kind = 'ates'; this.emit('cep', { id: h.id, x: h.x, y: h.y }); return true; }
+    zilCal() { if (this.state !== 'play' || this.zil > 0) return false; this.zil = 4; for (const h of this.heroes) if (h.team === 1 && this.bots[h.id]) h.drawing && this.endDraw(h); this.emit('zil'); return true; }
     swing(h) {
       h.cd = HERO.hitCd; h.swing = 0.16;
       const fx = Math.cos(h.face), fy = Math.sin(h.face);
@@ -292,7 +298,10 @@
       c.hit = 0.3;
       if (by) by.stats.castleDmg += before - c.seg[i];
       this.emit('castlehit', { team, seg: i, dmg, x: team ? r.x : r.x + r.w, y: r.y + (i + 0.5) * r.h / CASTLE.seg, big: dmg >= 3 });
-      if (before > 0 && c.seg[i] === 0) this.emit('segdown', { team, seg: i });
+      if (before > 0 && c.seg[i] === 0) {
+        if (team === 0 && this.nobetci > 0) { this.nobetci--; c.seg[i] = 4; this.emit('nobetci', { seg: i, x: r.x + r.w, y: r.y + (i + 0.5) * r.h / CASTLE.seg }); }
+        else this.emit('segdown', { team, seg: i });
+      }
     }
 
     stepBall(dt) {
@@ -403,7 +412,7 @@
         if (this.castleHp(t) <= 0) { this.finish(1 - t, 'yikim'); return; }
       }
       if (this.left <= 0) {
-        const a = this.castleHp(0), b = this.castleHp(1);
+        const a = this.castleHp(0) / this.castleMax(0), b = this.castleHp(1) / this.castleMax(1);   // oran: harçlı kale süreyi bedavaya kazanmasın
         if (a !== b) { this.finish(a > b ? 0 : 1, 'sure'); return; }
         if (!this.overtime) { this.overtime = true; this.left = OVERTIME; this.emit('overtime'); return; }
         this.finish(-1, 'berabere');

@@ -116,3 +116,14 @@
 
 ## v0.9.0 (23.12.2026)
 - Gerçek kayıt sesler: yol çizerken tahtada tebeşir, kaleye vuran gülle ve yıkılan burçta tuğla, maç başında okul zili.
+
+## Market
+- Kurallar ve ekran `market.js` (yedi web oyununda aynı dosya, asıl testi `yaris/test/market.test.mjs`). Ürünler ve cüzdan oyunun kendi kodunda, `market` başlığı altında.
+- `save.tebesir`, `save.toplam` (seviye buradan), `save.yildiz`, `save.market`. Eski kayıt oynanan maçlara ve kupalara göre bir kez tebeşir ve yıldız alır.
+- Donanım `T.Game` seçeneği `ek` ile gider; verilmezse kurallar eskisiyle aynıdır. Süre bitince kaleler oranla karşılaştırılır, harçlı kale vurulmadan kazanmaz.
+- Cep ateşi `cepAtes`, zil `zilCal`; dokunmatikte Ateş ve Zil düğmeleri yalnız eldeyken görünür.
+- Tahta rengi değişince `buildBg` zemini yeniden çizer. Yol rengi ve şapka yalnız 1. oyuncunundur.
+- Gerçek tablette denenmedi, sesler kulakla dinlenmedi.
+
+## v0.10.0 (23.12.2026)
+- Oyun içi market: tebeşir ve yıldızla kalem kutusu, cep ateşi, teneffüs zili, nöbetçi öğrenci, yol tebeşirleri, tahtalar ve şapkalar; sınıf, stok ve kupa kilitleriyle. Karşı karşıya kipinde donanım kapalı.

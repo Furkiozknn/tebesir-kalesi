@@ -236,5 +236,18 @@ if (process.argv.includes('turnuva')) for (let k = 1; k < 8; k++) {   // denge: 
   console.log(T.TAKIMLAR[k].ad, 'kazandi', s[1], 'kaybetti', s[0], 'berabere', s[2]);
 }
 
+test('market_donanimi_yalniz_mavi_insana_ve_kaleye', () => {
+  const g = new T.Game({ seed: 3, ctrl: ['oyuncu1', 'bot', 'bot', 'bot'], ek: { murekkep: 0.36, hiz: 0.12, harc: 2, nobetci: 1 } }), n = new T.Game({ seed: 3, ctrl: ['oyuncu1', 'bot', 'bot', 'bot'] });
+  ok(g.castleMax(0) === 44 && g.castleMax(1) === 36 && g.castleHp(0) === 44 && n.castleMax(0) === 36, 'kale cani'); ok(g.heroes[0].inkMax > 700 && g.heroes[1].inkMax === T.INK.max && g.heroes[0].speedMul === 1.12 && g.heroes[1].speedMul === n.heroes[1].speedMul, 'donanim yanlis kahramana');
+  g.damageCastle(0, T.CY - 100, 20, null); ok(g.castles[0].seg[0] === 4 && !g.drain().some(e => e.type === 'segdown'), 'nobetci tutmadi'); g.damageCastle(0, T.CY - 100, 20, null); ok(g.castles[0].seg[0] === 0 && g.drain().some(e => e.type === 'segdown'), 'nobetci iki kez tuttu');
+  const e = new T.Game({ seed: 3, ctrl: ['bos', 'bos', 'bos', 'bos'], ek: { harc: 2 } }); e.left = 0.001; e.step(1 / 60); ok(e.overtime, 'harcli kale vurulmadan sureyi kazandi');
+});
+test('market_cep_atesi_ve_teneffus_zili', () => {
+  const g = new T.Game({ seed: 5, ctrl: ['oyuncu1', 'bos', 'bot', 'bot'], special: false }); for (let i = 0; i < 120; i++) g.step(1 / 60);
+  ok(g.cepAtes(g.heroes[0]) && !g.cepAtes(g.heroes[0]) && g.heroes[0].kind === 'ates', 'cep atesi'); ok(g.zilCal() && !g.zilCal(), 'zil');
+  for (let i = 0; i < 60; i++) g.step(1 / 60); const [x, y] = [g.heroes[2].x, g.heroes[2].y]; for (let i = 0; i < 90; i++) g.step(1 / 60); ok(Math.hypot(g.heroes[2].x - x, g.heroes[2].y - y) < 12, 'bot zilde yurudu');
+  for (let i = 0; i < 180; i++) g.step(1 / 60); ok(Math.hypot(g.heroes[2].x - x, g.heroes[2].y - y) > 20, 'bot zilden sonra yurumedi');
+});
+
 console.log(`SONUC: ${passed} gecti, ${failed} kaldi`);
 process.exit(failed ? 1 : 0);

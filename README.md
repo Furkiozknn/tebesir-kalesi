@@ -42,6 +42,17 @@ Tek oyunculu modda ok tuşları da 1. oyuncuyu yürütür.
 - Üç zorluk: Kolay, Normal, Zor
 - Üç arena: Kayalık, Geçit, Dağınık (varsayılan "Karışık" her maçta birini seçer)
 
+## Market
+
+Menüdeki Market satırından, B tuşundan ya da maç sonundan açılır. Gerçek parayla satış yoktur.
+
+- **Tebeşir**: kaleye verdiğin her hasar 1, her nakavt 2 tebeşir verir; galibiyet zorluğa göre 8, 14 ya da 20 ekler.
+- **Yıldız**: kalenin dörtte üçü ayaktayken kazanmak 1, Zor rakibi yenmek 1, turnuvada tur atlamak 1, kupa 3 yıldız verir.
+- **Sınıf**: kazanılan toplam tebeşirle yükselir; ürünler belli sınıflarda açılır.
+- Kalem kutusu (Uzun tebeşir, Spor ayakkabı, Kale harcı), cebindekiler (Cep ateşi E, Teneffüs zili Q, Nöbetçi öğrenci; maç başına birer tane, stok sınırlı), yol tebeşirleri, tahtalar ve şapkalar.
+- Gökkuşağı tebeşir turnuva kupası ister, Mezuniyet kepi sekizinci sınıfta açılır.
+- Donanım yalnız botlara karşı çalışır; karşı karşıya kipinde herkes eşittir ve kazanç yoktur.
+
 ## Yerelde çalıştırma
 
 ```
@@ -63,6 +74,7 @@ Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla dene
 
 ## Sürüm
 
+- `v0.10.0`: oyun içi market: tebeşir ve yıldızla kalem kutusu, cep ateşi, teneffüs zili, nöbetçi öğrenci, yol tebeşirleri, tahtalar ve şapkalar; sınıf, stok ve kupa kilitleriyle. Karşı karşıya kipinde donanım kapalı.
 - `v0.9.0`: gerçek kayıt sesler: yol çizerken tahtada tebeşir, kaleye vuran gülle ve yıkılan burçta tuğla, maç başında okul zili.
 - `v0.8.0`: kısa ara sahneler: boş sınıfta iki kale, yıkılan ilk burç, turnuva finali ve maçın iki sonu. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
 - `v0.7.2`: izleme kipinden ekrana dokunarak menüye dönülür.

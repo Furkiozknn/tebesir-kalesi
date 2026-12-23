@@ -150,7 +150,7 @@ function text(s, x, y, size, col, align, weight) {
 
 // ------------------------------------------------------------------ zemin (bir kez çizilir)
 const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
-(function buildBg() {
+function buildBg() {
   const b = bg.getContext('2d');
   b.fillStyle = PAL.cerceveKoyu; b.fillRect(0, 0, W, H);
   // ahşap çerçeve
@@ -179,7 +179,8 @@ const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
   b.fillStyle = '#3a2a1d'; b.fillRect(W / 2 - 120, H - 11, 240, 8);
   b.fillStyle = PAL.tebesir; b.fillRect(W / 2 - 90, H - 14, 26, 6); b.fillStyle = PAL.takim[0]; b.fillRect(W / 2 - 50, H - 14, 22, 6);
   b.fillStyle = PAL.yol; b.fillRect(W / 2 - 14, H - 14, 24, 6); b.fillStyle = PAL.takim[1]; b.fillRect(W / 2 + 24, H - 14, 22, 6);
-})();
+}
+buildBg();
 
 // ------------------------------------------------------------------ durum
 const app = { screen: 'menu', t: 0, game: null, mode: 'tek', sel: 0, paused: false, count: 0, shake: 0, hitstop: 0,
@@ -194,6 +195,7 @@ const MODES = [
 ];
 const ARENA_AD = () => save.arena === 3 ? 'Karışık' : T.ARENAS[save.arena].ad;
 const MENU = MODES.map(m => ({ id: m.id, label: () => m.ad, desc: m.acik })).concat([
+  { id: 'market', label: () => 'Market: ' + save.tebesir + ' tebeşir', desc: 'kalem kutusu, cep ateşi, teneffüs zili, tahta ve yol renkleri, şapkalar · kısayol B' },
   { id: 'zorluk', label: () => 'Zorluk: ' + ['Kolay', 'Normal', 'Zor'][save.zorluk], desc: 'rakip botların tepkisi ve nişanı' },
   { id: 'arena', label: () => 'Arena: ' + ARENA_AD(), desc: 'Kayalık: iki kaya · Geçit: ortada kaya duvarı · Dağınık: yan kayalar · Karışık: her maç başka' },
   { id: 'ses', label: () => 'Ses: ' + (save.ses ? 'Açık' : 'Kapalı'), desc: '' },
@@ -211,7 +213,8 @@ function newGame(mode, seed) {
   const skill = mode === 'izle' ? [1, 1, 1, 1] : mode === 'karsi' ? [1, 1, 1, 1] : [1, 1, zor, zor];
   const sd = seed || (Math.random() * 1e9) | 0;
   const arena = mode === 'ogretici' ? 0 : tr ? tr.tur : params.has('arena') ? Number(params.get('arena')) : save.arena === 3 ? sd % 3 : save.arena;
-  app.game = new T.Game({ seed: sd, ctrl, skill, arena, special: mode !== 'ogretici' });
+  app.game = new T.Game({ seed: sd, ctrl, skill, arena, special: mode !== 'ogretici', ek: donanim(mode) });
+  const cepli = mode === 'tek' || mode === 'birlikte' || mode === 'turnuva'; app.cep = { ates: cepli && Market.hazir('ates') ? 1 : 0, zil: cepli && Market.hazir('zil') ? 1 : 0 }; app.odul = null;
   app.rakip = tr ? tr.rakip : null; app.tur = tr ? tr.tur : 0;
   if (tr) T.takimUygula(app.game, tr.rakip);
   app.tut = null;
@@ -230,6 +233,57 @@ function newGame(mode, seed) {
   ] : [];
   if (mode !== 'izle') { save.ilk = false; writeSave(); }
 }
+
+// ------------------------------------------------------------------ market: maçtan tebeşir, temiz ve zor galibiyetten yıldız. Donanım yalnız botlara karşı.
+let yolRengi = '', sapka = '', tahtaAdi = '';
+function donanim(mode) {
+  if (mode !== 'tek' && mode !== 'birlikte' && mode !== 'turnuva') return null;
+  return { murekkep: Market.sahip('uzun') * 0.12, hiz: Market.sahip('ayakkabi') * 0.04, harc: Market.sahip('harc'), nobetci: Market.hazir('nobetci') ? 1 : 0 };
+}
+function cepKullan(ad) {
+  const g = app.game; if (!app.cep || !app.cep[ad] || app.paused || app.count > 0 || g.state !== 'play') return false;
+  if (ad === 'ates' ? g.cepAtes(g.heroes[0]) : g.zilCal()) { app.cep[ad] = 0; handleEvents(); return true; } return false;
+}
+function odulVer(e) {
+  if (DEV) return; const g = app.game, kazandi = e.winner === 0, zor = g.skill[2]; let t = 0, y = 0;
+  g.heroes.forEach((h, i) => { if (h.team === 0 && g.ctrl[i] !== 'bot') t += h.stats.castleDmg + h.stats.kills * 2; });
+  if (kazandi) { t += [8, 14, 20][zor]; if (g.castleHp(0) >= g.castleMax(0) * 0.75) y++; if (zor === 2) y++; if (app.mode === 'turnuva') y += app.tur === 2 ? 3 : 1; }
+  save.tebesir += t; save.toplam += t; save.yildiz += y; app.odul = { t, y };
+}
+if (!Number.isFinite(save.tebesir)) { save.tebesir = save.toplam = Math.min(400, save.galibiyet * 20 + Math.max(0, save.oynanan - save.galibiyet) * 8) || 0; save.yildiz = Math.min(8, save.kupa * 3 + Math.floor(save.galibiyet / 4)) || 0; }   // eski kayıt: oynanan maçlar sayılır
+save.market = Market.kayit(save.market);
+const TAHTA0 = { tahta: PAL.tahta, tahtaKoyu: PAL.tahtaKoyu, tahtaAcik: PAL.tahtaAcik };
+function gorunumKur() {
+  const t = Market.takili('tahta'), y = Market.takili('yol'), s = Market.takili('sapka'); yolRengi = y ? y.boya : ''; sapka = s ? s.id : '';
+  if ((t ? t.id : '') !== tahtaAdi) { tahtaAdi = t ? t.id : ''; Object.assign(PAL, TAHTA0, t ? t.pal : null); buildBg(); }
+}
+const tahtaRenk = p => `radial-gradient(circle,${p.tahtaAcik},${p.tahta} 60%,${p.tahtaKoyu})`;
+const TAHTA = { gece: { tahta: '#1f2b45', tahtaKoyu: '#141c30', tahtaAcik: '#2b3b5e' }, kara: { tahta: '#262626', tahtaKoyu: '#171717', tahtaAcik: '#363636' }, bordo: { tahta: '#40222b', tahtaKoyu: '#2a151b', tahtaAcik: '#583039' } };
+Market.kur({
+  adim: 40, seviyeAd: ['Sınıf', 'Grade'], paralar: [{ id: 'tebesir', ad: ['tebeşir', 'chalk'], renk: '#eeeadf' }, { id: 'yildiz', ad: ['yıldız', 'stars'], renk: '#f3dc6b' }],
+  renk: { perde: 'rgba(10,16,14,.8)', zemin: '#1b2825', kart: 'rgba(238,234,223,.07)', cizgi: 'rgba(238,234,223,.3)', metin: '#eeeadf', vurgu: '#f3dc6b', vurguYazi: '#22332f', uyari: '#ffb09c' },
+  gruplar: [{ id: 'kutu', ad: ['Kalem kutusu', 'Pencil case'], not: ['Kalıcıdır; yalnız botlara karşı çalışır. Karşı karşıya kipinde herkes eşittir.', 'Permanent; only works against bots. Versus mode stays equal.'] }, { id: 'cep', ad: ['Cebindekiler', 'In your pocket'], not: ['Maç başına her birinden en çok bir tane, yalnız botlara karşı.', 'At most one of each per match, only against bots.'] }, { id: 'yol', ad: ['Yol tebeşirleri', 'Road chalks'] }, { id: 'tahta', ad: ['Tahtalar', 'Boards'] }, { id: 'sapka', ad: ['Şapkalar', 'Hats'] }],
+  nasil: ['Kaleye verdiğin her hasar 1, her nakavt 2 tebeşir verir; galibiyet 8, 14 ya da 20 ekler. Yıldız: kalenin dörtte üçü ayaktayken kazan (1), Zor rakibi yen (1), turnuvada tur atla (1), kupayı al (3).', 'Each point of castle damage gives 1 chalk, each knockout 2; a win adds 8, 14 or 20. Stars: win with three quarters of your castle standing (1), beat a Hard rival (1), pass a tournament round (1), take the cup (3).'],
+  urunler: [
+    { id: 'uzun', grup: 'kutu', tur: 'kademe', ikon: 'firca', ad: ['Uzun tebeşir', 'Long chalk'], acik: ['Her kademe %12 daha uzun yol çizdirir.', 'Draw 12% longer roads per tier.'], fiyat: [{ tebesir: 40 }, { tebesir: 110 }, { tebesir: 220 }], sv: [1, 4, 7] },
+    { id: 'ayakkabi', grup: 'kutu', tur: 'kademe', ikon: 'simsek', ad: ['Spor ayakkabı', 'Gym shoes'], acik: ['Her kademe %4 hızlı koşturur.', 'Run 4% faster per tier.'], fiyat: [{ tebesir: 50 }, { tebesir: 130 }, { tebesir: 250 }], sv: [2, 5, 8] },
+    { id: 'harc', grup: 'kutu', tur: 'kademe', ikon: 'kule', ad: ['Kale harcı', 'Castle mortar'], acik: ['Her kademe burçlarına birer can ekler.', 'Each tier adds one health to every tower.'], fiyat: [{ tebesir: 90 }, { tebesir: 200, yildiz: 2 }], sv: [3, 6] },
+    { id: 'ates', grup: 'cep', tur: 'stok', max: 3, ikon: 'alev', ad: ['Cep ateşi', 'Pocket fire'], acik: ['E ya da Ateş düğmesi: sıradaki çizgin ateş olur, geçen gülle 3 fazla vurur.', 'E or the Fire button: your next road burns, a ball crossing it hits 3 harder.'], fiyat: [{ tebesir: 40 }], sv: [2] },
+    { id: 'zil', grup: 'cep', tur: 'stok', max: 2, ikon: 'nota', ad: ['Teneffüs zili', 'Recess bell'], acik: ['Q ya da Zil düğmesi: kırmızı botlar 4 saniye kalakalır.', 'Q or the Bell button: the red bots stand still for 4 seconds.'], fiyat: [{ yildiz: 2 }], sv: [4] },
+    { id: 'nobetci', grup: 'cep', tur: 'stok', max: 2, ikon: 'kalkan', ad: ['Nöbetçi öğrenci', 'Hall monitor'], acik: ['İlk yıkılan burcunu son anda tutar, 4 canla bırakır.', 'Catches your first falling tower and leaves it with 4 health.'], fiyat: [{ yildiz: 3 }], sv: [5] },
+    { id: 'yolPembe', grup: 'yol', yer: 'yol', boya: '#ff9fc4', renk: '#ff9fc4', ad: ['Pembe tebeşir', 'Pink chalk'], acik: ['Çizdiğin yol pembe olur.', 'Your roads turn pink.'], fiyat: [{ tebesir: 40 }], sv: [1] },
+    { id: 'yolSu', grup: 'yol', yer: 'yol', boya: '#7fe8d6', renk: '#7fe8d6', ad: ['Su yeşili tebeşir', 'Mint chalk'], acik: ['Tahtada serin durur.', 'Looks cool on the board.'], fiyat: [{ tebesir: 90 }], sv: [3] },
+    { id: 'yolGok', grup: 'yol', yer: 'yol', boya: 'gok', renk: 'linear-gradient(90deg,#ff8f8f,#ffc46b,#f3ee7a,#8fe39a,#86c8ff,#c9a7ff)', ad: ['Gökkuşağı tebeşir', 'Rainbow chalk'], acik: ['Altı renk bir arada. Kupa kaldıranlara satılır.', 'Six colours at once. Sold to cup winners.'], fiyat: [{ tebesir: 150, yildiz: 3 }], sv: [5], kosul: () => save.kupa > 0 ? null : ['Önce turnuvada kupayı al', 'Win the tournament cup first'] },
+    { id: 'gece', grup: 'tahta', yer: 'tahta', pal: TAHTA.gece, renk: tahtaRenk(TAHTA.gece), ad: ['Lacivert tahta', 'Navy board'], acik: ['Akşam dersine kalanlara.', 'For those who stay for evening class.'], fiyat: [{ tebesir: 80 }], sv: [2] },
+    { id: 'kara', grup: 'tahta', yer: 'tahta', pal: TAHTA.kara, renk: tahtaRenk(TAHTA.kara), ad: ['Kara tahta', 'Blackboard'], acik: ['Dedenin okulundaki tahta.', 'The board from your grandfather\'s school.'], fiyat: [{ tebesir: 140 }], sv: [4] },
+    { id: 'bordo', grup: 'tahta', yer: 'tahta', pal: TAHTA.bordo, renk: tahtaRenk(TAHTA.bordo), ad: ['Bordo tahta', 'Burgundy board'], acik: ['Tiyatro sahnesinden kalma.', 'Left over from the school stage.'], fiyat: [{ tebesir: 200, yildiz: 1 }], sv: [6] },
+    { id: 'gemi', grup: 'sapka', yer: 'sapka', ikon: 'kitap', ad: ['Kâğıt gemi', 'Paper boat'], acik: ['Defterin son yaprağından.', 'Folded from the last page.'], fiyat: [{ tebesir: 70 }], sv: [2] },
+    { id: 'gunes', grup: 'sapka', yer: 'sapka', ikon: 'gunes', ad: ['Güneş şapkası', 'Sun hat'], acik: ['Sarı kartondan kesilmiş.', 'Cut out of yellow card.'], fiyat: [{ tebesir: 160 }], sv: [5] },
+    { id: 'kep', grup: 'sapka', yer: 'sapka', ikon: 'yildiz', ad: ['Mezuniyet kepi', 'Graduation cap'], acik: ['Sekizinci sınıfı bitirenlere.', 'For those who finish eighth grade.'], fiyat: [{ yildiz: 6 }], sv: [8] },
+  ],
+  kayit: () => save.market, kaydet: writeSave, xp: () => save.toplam, cuzdan: () => ({ tebesir: save.tebesir, yildiz: save.yildiz }), ode: f => { save.tebesir -= f.tebesir || 0; save.yildiz -= f.yildiz || 0; },
+  ses: t => { Audio.init(); if (t === 'al') Audio.get(); else Audio.ui(); }, degisti: gorunumKur, acildi: () => { keys.clear(); pressed.clear(); }, kapandi: () => { pressed.clear(); cv.focus({ preventScroll: true }); },
+});
 
 // ------------------------------------------------------------------ girdi
 const keys = new Set();
@@ -292,16 +346,17 @@ cv.addEventListener('mousemove', e => {
 });
 
 // ------------------------------------------------------------------ menü düzeni
-const MENU_X = 640, MENU_Y0 = 242, MENU_STEP = 33;
-// dokunmatikte iki sütun: 36 birimlik satır parmak için küçük kalıyordu
-const menuYer = i => Ortak.dok ? { x: i % 2 ? 865 : 415, y: 262 + (i >> 1) * 64, h: 32 } : { x: MENU_X, y: MENU_Y0 + i * MENU_STEP, h: 17 };
+const MENU_X = 640, MENU_Y0 = 240, MENU_STEP = 31;
+// dokunmatikte üç sütun: 36 birimlik satır parmak için küçük kalıyordu
+const menuYer = i => Ortak.dok ? { x: 222 + i % 3 * 418, y: 272 + Math.floor(i / 3) * 72, h: 32 } : { x: MENU_X, y: MENU_Y0 + i * MENU_STEP, h: 17 };
 function menuHit(x, y) {
-  for (let i = 0; i < MENU.length; i++) { const p = menuYer(i); if (Math.abs(y - p.y) < p.h && Math.abs(x - p.x) < 210) return i; }
+  for (let i = 0; i < MENU.length; i++) { const p = menuYer(i); if (Math.abs(y - p.y) < p.h && Math.abs(x - p.x) < 204) return i; }
   return -1;
 }
 function menuDo(i) {
   const m = MENU[i]; Audio.ui();
   if (m.id === 'turnuva') turnuvaAc();
+  else if (m.id === 'market') Market.ac();
   else if (MODES.some(x => x.id === m.id)) basla(m.id);
   else if (m.id === 'zorluk') { save.zorluk = (save.zorluk + 1) % 3; writeSave(); }
   else if (m.id === 'arena') { save.arena = (save.arena + 1) % 4; writeSave(); }
@@ -326,6 +381,7 @@ function uiKey(code) {
     if (code === 'ArrowDown' || code === 'KeyS') { app.sel = (app.sel + 1) % MENU.length; Audio.ui(); }
     else if (code === 'ArrowUp' || code === 'KeyW') { app.sel = (app.sel + MENU.length - 1) % MENU.length; Audio.ui(); }
     else if (code === 'Enter' || code === 'Space' || code === 'KeyF') menuDo(app.sel);
+    else if (code === 'KeyB') Market.ac();
   } else if (app.screen === 'yardim') {
     if (['Escape', 'Enter', 'Space', 'Backspace'].includes(code)) app.screen = 'menu';
   } else if (app.screen === 'turnuva') {
@@ -341,6 +397,8 @@ function uiKey(code) {
     else if (app.paused && (code === 'Enter' || code === 'Space')) { app.paused = false; return true; }
     else if (app.tut && app.tut.done && code === 'Enter') { newGame('tek'); return true; }
     else if (g.state === 'over' && app.endT > 0.8 && (code === 'Enter' || code === 'KeyR')) sonra();
+    else if (g.state === 'over' && app.endT > 0.8 && code === 'KeyB' && app.mode !== 'izle') Market.ac();
+    else if (code === 'KeyE' || code === 'KeyQ') { if (cepKullan(code === 'KeyE' ? 'ates' : 'zil')) return true; else if (app.mode === 'izle' && !DEV) app.screen = 'menu'; }
     else if (app.mode === 'izle' && !['ShiftLeft', 'ShiftRight'].includes(code) && !DEV) app.screen = 'menu';
   }
 }
@@ -354,8 +412,8 @@ function uiClick(x, y) {
   else if (app.screen === 'oyun') {
     const g = app.game;
     if (g.state === 'over' && app.endT > 0.8) {
-      if (Math.abs(y - 596) < 22 && Math.abs(x - 540) < 90) sonra();
-      else if (Math.abs(y - 596) < 22 && Math.abs(x - 740) < 90) app.screen = 'menu';
+      const i = Math.abs(y - 596) < 24 ? Math.floor((x - 370) / 180) : -1;
+      if (i === 0) sonra(); else if (i === 1 && app.mode !== 'izle') Market.ac(); else if (i === 2) app.screen = 'menu';
     } else if (app.paused) { if (Ortak.dok && x > 640) app.screen = 'menu'; if (!Ortak.dok || Math.abs(x - 640) < 200) app.paused = false; }
     else if (app.tut && app.tut.done && app.tut.t > 0.8) newGame('tek');   // bekleme: Vur'a art arda basan maçı yanlışlıkla başlatmasın
     else if (app.mode === 'izle' && !DEV) app.screen = 'menu';
@@ -382,7 +440,7 @@ function handleEvents() {
   const g = app.game;
   for (const e of g.drain()) {
     switch (e.type) {
-      case 'chalk': if (Math.random() < 0.5) puff(e.x, e.y, PAL.yol, 1, 20, 0.4); Audio.chalk(); break;
+      case 'chalk': if (Math.random() < 0.5) puff(e.x, e.y, e.id === 0 && yolRengi && yolRengi !== 'gok' && benim() ? yolRengi : PAL.yol, 1, 20, 0.4); Audio.chalk(); break;
       case 'swing': app.view.heroes[e.id].swingA = 1; Audio.swing(); break;
       case 'hurt': app.view.heroes[e.id].flash = 1; puff(e.x, e.y, PAL.tebesir, 8, 90, 0.5); Audio.hit(); app.hitstop = 0.05; app.shake = Math.max(app.shake, 4); break;
       case 'bump': Audio.bump(); break;
@@ -406,6 +464,9 @@ function handleEvents() {
       case 'erase': Audio.erase(); if (e.n) banner(teamName(g.heroes[e.id].team) + ' rakip yolları sildi', PAL.tebesir, 1.4); break;
       case 'ignite': Audio.ignite(); puff(e.x, e.y, OZEL.ates.col, 14, 120, 0.5); break;
       case 'chalkwall': Audio.wall(); puff(e.x, e.y, PAL.tebesir, 7, 90, 0.4); app.shake = Math.max(app.shake, 3); break;
+      case 'nobetci': Market.kullan('nobetci'); Audio.get(); puff(e.x, e.y, PAL.yol, 24, 140, 0.8); banner('Nöbetçi burcu tuttu!', PAL.yol, 1.6); break;
+      case 'cep': Market.kullan('ates'); Audio.ignite(); puff(e.x, e.y, OZEL.ates.col, 14, 110, 0.6); floatText(e.x, e.y - 34, OZEL.ates.ad, OZEL.ates.col); break;
+      case 'zil': Market.kullan('zil'); Audio.whistle(); banner('TENEFFÜS! Kırmızılar durdu', PAL.yol, 1.8); break;
       case 'overtime': banner('UZATMA: 1 dakika daha, kalesi sağlam olan kazanır', PAL.yol, 2.2); Audio.whistle(); break;
       case 'over': Audio.whistle(); onOver(e); siradaki = () => { if (!kapanis(e.winner, e.why)) setTimeout(() => Audio.win(), 400); }; break;
     }
@@ -417,6 +478,7 @@ function onOver(e) {
   save.oynanan++;
   const mine = app.mode === 'karsi' ? -1 : 0;
   if (mine === 0 && e.winner === 0) save.galibiyet++;
+  if (mine === 0) odulVer(e);
   if (app.mode === 'turnuva' && e.winner >= 0) { save.turnuva.sonuc(e.winner === 0); if (save.turnuva.bitti > 0) save.kupa++; }
   writeSave();
 }
@@ -592,7 +654,7 @@ function drawPaths() {
     const a = Math.max(0, fade) * blink;
     if (p.pts.length < 2) continue;
     if (p.kind === 'duvar') { drawWall(p); continue; }
-    const yc = p.kind === 'ates' ? OZEL.ates.col : PAL.yol;
+    const yc = p.kind === 'ates' ? OZEL.ates.col : p.owner === 0 && yolRengi && benim() ? yolBoya(p) : PAL.yol;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     // geniş yarı saydam şerit (etki alanı)
     ctx.beginPath(); p.pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y));
@@ -668,7 +730,9 @@ function drawHero(h, i) {
   // yön: tebeşir çubuğu / tokmak
   const fx = Math.cos(h.face), fy = Math.sin(h.face);
   chalkLine([[h.x + fx * (h.r - 2), h.y + fy * (h.r - 2)], [h.x + fx * (h.r + 13), h.y + fy * (h.r + 13)]], PAL.tebesir, 5, 130 + i, false, 0.5);
+  if (i === 0 && sapka && benim()) drawSapka(h);
   ctx.globalAlpha = 1;
+  if (h.team === 1 && app.game.zil > 0) for (let q = 0; q < 3; q++) { const a = app.t * 4 + q * 2.1; chalkCircle(h.x + Math.cos(a) * 16, h.y - h.r - 20 + Math.sin(a) * 5, 2.5, PAL.yol, 2, 150 + q, 6); }
   // vuruş yayı
   if (v.swingA > 0) {
     ctx.globalAlpha = v.swingA; ctx.strokeStyle = PAL.tebesir; ctx.lineWidth = 4; ctx.lineCap = 'round';
@@ -681,13 +745,26 @@ function drawHero(h, i) {
     ctx.beginPath(); ctx.arc(h.x - 10 + k * 10, h.y - h.r - 10, 3.2, 0, 7); ctx.fill();
   }
   // tebeşir (yol) yayı
-  const ink = h.ink / T.INK.max;
+  const ink = h.ink / h.inkMax;
   ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 7, Math.PI * 0.6, Math.PI * 2.4); ctx.stroke();
   ctx.strokeStyle = h.dry ? '#c46' : PAL.yol; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 7, Math.PI * 0.6, Math.PI * (0.6 + 1.8 * ink)); ctx.stroke();
   if (h.kind) ozelSimge(h.kind, h.x + h.r + 14, h.y - h.r - 14, 0.75);       // elindeki özel tebeşir
   const tag = TAGS[app.game.ctrl[i]];
   if (tag) text(tag, h.x, h.y + h.r + 20, 14, col);
+}
+// şapkalar tepeden görünür: başın üstüne, bakış yönüne göre çizilir
+function drawSapka(h) {
+  ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.face + Math.PI / 2);
+  if (sapka === 'kep') { ctx.rotate(Math.PI / 4); ctx.fillStyle = '#1b2130'; ctx.fillRect(-11, -11, 22, 22); chalkRect(-11, -11, 22, 22, PAL.tebesir, 2, 160); ctx.rotate(-Math.PI / 4); chalkLine([[0, 0], [9, 5], [11, 15]], PAL.yol, 2.5, 161); }
+  else if (sapka === 'gemi') { ctx.fillStyle = PAL.tebesir; ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(9, 0); ctx.lineTo(0, 15); ctx.lineTo(-9, 0); ctx.fill(); chalkLine([[0, -15], [0, 15]], PAL.takimKoyu[0], 2, 162); }
+  else { ctx.fillStyle = PAL.yol; ctx.beginPath(); for (let q = 0; q < 16; q++) { const a = q / 16 * 6.283, R = q % 2 ? 7 : 14; ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R); } ctx.fill(); ctx.fillStyle = PAL.takimKoyu[0]; ctx.beginPath(); ctx.arc(0, 0, 5, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+const benim = () => app.screen === 'sahne' || (app.game && app.game.ctrl[0] === 'oyuncu1');   // görünüm yalnız 1. oyuncunun; menüdeki botlara takılmaz
+function yolBoya(p) {
+  if (yolRengi !== 'gok') return yolRengi;
+  const a = p.pts[0], b = p.pts[p.pts.length - 1], g = ctx.createLinearGradient(a.x, a.y, b.x + 1, b.y + 1); ['#ff8f8f', '#ffc46b', '#f3ee7a', '#8fe39a', '#86c8ff', '#c9a7ff'].forEach((c, i) => g.addColorStop(i / 5, c)); return g;
 }
 function drawFx() {
   for (const f of app.fx) {
@@ -699,7 +776,7 @@ function drawFx() {
   ctx.globalAlpha = 1;
 }
 function hpBar(x, y, w, t, align) {
-  const g = app.game, k = g.castleHp(t) / g.castleMax(), col = PAL.takim[t];
+  const g = app.game, k = g.castleHp(t) / g.castleMax(t), col = PAL.takim[t];
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x, y, w, 16);
   const fw = w * k;
   ctx.fillStyle = col; ctx.globalAlpha = 0.85;
@@ -723,6 +800,7 @@ function drawHud() {
   if (app.tut) { text('ÖĞRETİCİ', 640, 34, 26, PAL.yol); return; }
   text(`${mm}:${ss}`, 640, 34, 34, g.left < 20 ? PAL.yol : PAL.tebesir);
   if (g.overtime) text('UZATMA', 640, 60, 14, PAL.yol);
+  if (!Ortak.dok && app.cep && g.state === 'play' && (app.cep.ates || app.cep.zil)) text([app.cep.ates ? 'E: cep ateşi' : '', app.cep.zil ? 'Q: teneffüs zili' : ''].filter(Boolean).join(' · '), 130, 60, 14, PAL.yol, 'left');
 }
 function drawControlsHint() {
   const m = app.mode;
@@ -803,8 +881,8 @@ function drawEnd() {
   });
   text(`Kaleler: MAVİ ${g.castleHp(0)} · KIRMIZI ${g.castleHp(1)}   ·   süre ${Math.floor(g.time / 60)}:${String(Math.floor(g.time % 60)).padStart(2, '0')}`, 640, 512, 16, PAL.soluk);
   if (app.mode !== 'izle' && app.mode !== 'karsi') text(`Toplam: ${save.galibiyet} galibiyet / ${save.oynanan} maç`, 640, 545, 15, PAL.soluk);
-  chalkRect(450, 576, 180, 40, PAL.yol, 2.5, 310); text(app.mode === 'turnuva' && w >= 0 ? 'Tablo (Enter)' : 'Rövanş (Enter)', 540, 596, 18, PAL.yol);
-  chalkRect(650, 576, 180, 40, PAL.tebesir, 2.5, 311); text('Menü (Esc)', 740, 596, 18, PAL.tebesir);
+  if (app.odul) text(`+${app.odul.t} tebeşir` + (app.odul.y ? ` · +${app.odul.y} yıldız` : ''), 640, 482, 19, PAL.yol);
+  [[app.mode === 'turnuva' && w >= 0 ? 'Tablo (Enter)' : 'Rövanş (Enter)', PAL.yol], [app.mode === 'izle' ? '' : Ortak.dok ? 'Market' : 'Market (B)', PAL.tebesir], ['Menü (Esc)', PAL.tebesir]].forEach(([yazi, renk], i) => { if (!yazi) return; chalkRect(374 + i * 180, 576, 172, 40, renk, 2.5, 310 + i); text(yazi, 460 + i * 180, 596, 17, renk); });
   ctx.globalAlpha = 1;
 }
 
@@ -839,7 +917,7 @@ function drawMenu() {
   text('Yolu sen çiz, kaleyi sen yık. Ama yol herkesi kaydırır.', 640, 205, 20, PAL.soluk);
   MENU.forEach((m, i) => {
     const { x, y } = menuYer(i), sel = i === app.sel;
-    if (Ortak.dok) chalkRect(x - 210, y - 27, 420, 54, sel ? PAL.yol : PAL.soluk, sel ? 3 : 2, 400 + i);
+    if (Ortak.dok) chalkRect(x - 200, y - 29, 400, 58, sel ? PAL.yol : PAL.soluk, sel ? 3 : 2, 400 + i);
     else if (sel) { chalkLine([[452, y + 17], [828, y + 17]], PAL.yol, 3, 400 + i); text('›', 450, y, 30, PAL.yol); }
     text(m.label(), x, y, sel ? 28 : 24, sel ? PAL.yol : PAL.tebesir);
   });
@@ -1123,11 +1201,12 @@ window.Dokunmatik({
   duzen: () => {
     const g = app.game;
     if (app.screen !== 'oyun' || !g || app.mode === 'izle' || g.state === 'over' || (app.tut && app.tut.done) || app.paused) return null;   // duraklatınca düğmeler panelin içinde
-    return [{ ad: 'Vur', tus: 'KeyF' }, { ad: 'Yol çiz', tus: 'KeyG' }];
+    return [{ ad: 'Vur', tus: 'KeyF' }, { ad: 'Yol çiz', tus: 'KeyG' }].concat(app.cep && app.cep.ates ? [{ ad: 'Ateş', tus: 'KeyE' }] : [], app.cep && app.cep.zil ? [{ ad: 'Zil', tus: 'KeyQ' }] : []);
   },
 });
 // dil, ses seviyesi, paylaşma
-Ortak.kur({ adres: 'https://furkiozknn.github.io/tebesir-kalesi/', kaynak: ['Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0', 'Kenney · Scribble Dungeons · kenney-assets.itch.io · CC0', 'Tomproberts · Chalkboard writing · commons.wikimedia.org · CC0', 'ci · 400 Sounds Pack · ci.itch.io · CC0', 'Qvantor · Alarm & Siren SFX · qvantor.itch.io · CC0'], menude: () => app.screen === 'menu' || app.screen === 'turnuva' || (app.screen === 'oyun' && app.paused), ust: () => app.screen === 'oyun' ? cv.getBoundingClientRect().height * 0.18 : 0,
-  paylas: () => app.screen !== 'oyun' || !app.game || app.game.state !== 'over' || app.mode === 'izle' || app.tut ? '' : `Tebeşir Kalesi'nde maç bitti: MAVİ ${app.game.castleHp(0)} – KIRMIZI ${app.game.castleHp(1)}. Kaleni yıkabilir miyim?` });
+Ortak.kur({ adres: 'https://furkiozknn.github.io/tebesir-kalesi/', kaynak: ['Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0', 'Kenney · Scribble Dungeons · kenney-assets.itch.io · CC0', 'Tomproberts · Chalkboard writing · commons.wikimedia.org · CC0', 'ci · 400 Sounds Pack · ci.itch.io · CC0', 'Qvantor · Alarm & Siren SFX · qvantor.itch.io · CC0'], menude: () => !Market.acik && (app.screen === 'menu' || app.screen === 'turnuva' || (app.screen === 'oyun' && app.paused)), ust: () => app.screen === 'oyun' ? cv.getBoundingClientRect().height * 0.18 : 0,
+  paylas: () => Market.acik || app.screen !== 'oyun' || !app.game || app.game.state !== 'over' || app.mode === 'izle' || app.tut ? '' : `Tebeşir Kalesi'nde maç bitti: MAVİ ${app.game.castleHp(0)} – KIRMIZI ${app.game.castleHp(1)}. Kaleni yıkabilir miyim?` });
+gorunumKur();
 requestAnimationFrame(frame);
 })();
