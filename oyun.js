@@ -42,7 +42,7 @@ function loadSave() {
 const save = loadSave();
 function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* özel kip */ } }
 
-// ------------------------------------------------------------------ ses (WebAudio, kodla)
+// ------------------------------------------------------------------ ses (WebAudio: kayıtlar ve üretilen sesler)
 const Audio = (() => {
   let ac = null, master = null, mus = null, noiseBuf = null, lastChalk = 0;
   function init() {
@@ -52,12 +52,19 @@ const Audio = (() => {
       master = ac.createGain(); master.gain.value = save.ses ? 0.5 : 0; master.connect(Ortak.ses(ac));
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      // tebeşir, tuğla ve okul zili kayıtları, bkz. ses/KAYNAK.txt; açılamazsa üretilen sesler çalar
+      for (const k of ['tebesir1', 'tebesir2', 'tebesir3', 'tebesir4', 'tebesir5', 'tebesir6', 'tugla1', 'tugla2', 'yikim', 'okulzili']) fetch('ses/' + k + '.ogg').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { kayit[k] = b; }).catch(() => { });
       // müzik: Abstraction (CC0), bkz. muzik/KAYNAK.txt; dosya açılamazsa oyun müziksiz sürer
       mus = ac.createGain(); mus.gain.value = save.muzik ? 0.26 : 0; mus.connect(master);
       fetch('muzik/tahta.ogg').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { const m = ac.createBufferSource(); m.buffer = b; m.loop = true; m.connect(mus); m.start(); window.__muzik = b.duration; }).catch(() => { });
     } catch (e) { ac = null; }
   }
   function apply() { if (master) master.gain.value = save.ses ? 0.5 : 0; if (mus) mus.gain.value = save.muzik ? 0.26 : 0; }
+  const kayit = {};
+  function cal(ad, v, hiz) {   // kayıt varsa çalar; yoksa çağıran üretilen sesi kullanır
+    const b = ac && kayit[ad]; if (!b) return false;
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = hiz * (0.93 + Math.random() * 0.14); g.gain.value = v; s.connect(g); g.connect(master); s.start(); return true;
+  }
   function noise(dur, f, q, vol, type) {
     if (!ac) return;
     const s = ac.createBufferSource(); s.buffer = noiseBuf;
@@ -75,14 +82,14 @@ const Audio = (() => {
     o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
   }
   const P = {
-    chalk() { if (!ac || ac.currentTime - lastChalk < 0.07) return; lastChalk = ac.currentTime; noise(0.07, 3200 + Math.random() * 1800, 3, 0.10); },
+    chalk() { if (!ac || ac.currentTime - lastChalk < 0.07) return; lastChalk = ac.currentTime; if (!cal('tebesir' + (1 + (Math.random() * 6 | 0)), 0.32, 1)) noise(0.07, 3200 + Math.random() * 1800, 3, 0.10); },
     swing() { noise(0.12, 900, 0.8, 0.10, 'highpass'); },
     hit() { tone(180, 60, 0.12, 0.35, 'triangle'); noise(0.06, 1500, 1, 0.15); },
     bump() { tone(240, 120, 0.06, 0.12, 'triangle'); },
     kick() { tone(110, 45, 0.18, 0.45, 'sine'); noise(0.05, 600, 1, 0.2); },
     wall() { tone(90, 50, 0.1, 0.18, 'sine'); },
-    castle(big) { noise(big ? 0.45 : 0.18, big ? 380 : 700, 0.7, big ? 0.45 : 0.22, 'lowpass'); tone(big ? 70 : 110, 35, big ? 0.4 : 0.15, big ? 0.4 : 0.2); },
-    segdown() { noise(0.9, 260, 0.6, 0.5, 'lowpass'); tone(60, 28, 0.8, 0.4); },
+    castle(big) { const k = cal(big ? 'tugla2' : 'tugla1', big ? 0.6 : 0.42, big ? 0.85 : 1.1); noise(big ? 0.45 : 0.18, big ? 380 : 700, 0.7, (big ? 0.45 : 0.22) * (k ? 0.45 : 1), 'lowpass'); tone(big ? 70 : 110, 35, big ? 0.4 : 0.15, big ? 0.4 : 0.2); },
+    segdown() { noise(0.9, 260, 0.6, cal('yikim', 0.62, 0.75) ? 0.25 : 0.5, 'lowpass'); tone(60, 28, 0.8, 0.4); },
     ko() { tone(520, 140, 0.35, 0.22, 'square'); },
     respawn() { tone(330, 660, 0.15, 0.1, 'triangle'); },
     spawn() { tone(200, 400, 0.25, 0.12, 'triangle'); },
@@ -94,7 +101,7 @@ const Audio = (() => {
     erase() { noise(0.5, 1800, 0.5, 0.3); noise(0.3, 700, 0.6, 0.2); },
     ignite() { noise(0.5, 1200, 0.5, 0.3, 'highpass'); tone(160, 420, 0.3, 0.16, 'sawtooth'); },
     ui() { tone(700, 900, 0.05, 0.08, 'triangle'); },
-    zil() { for (let i = 0; i < 26; i++) setTimeout(() => tone(i % 2 ? 1480 : 1245, i % 2 ? 1470 : 1240, 0.09, 0.07 * (1 - i / 30), 'square'), i * 42); },
+    zil() { if (cal('okulzili', 0.5, 1)) return; for (let i = 0; i < 26; i++) setTimeout(() => tone(i % 2 ? 1480 : 1245, i % 2 ? 1470 : 1240, 0.09, 0.07 * (1 - i / 30), 'square'), i * 42); },
     yuru(k) { tone(70, 46, 0.16, 0.22 * (k || 1), 'sine'); },
     huzun() { [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, f * 0.97, 0.5, 0.16, 'triangle'), i * 260)); },
     win() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, f, 0.25, 0.18, 'triangle'), i * 120)); },
@@ -1120,7 +1127,7 @@ window.Dokunmatik({
   },
 });
 // dil, ses seviyesi, paylaşma
-Ortak.kur({ adres: 'https://furkiozknn.github.io/tebesir-kalesi/', kaynak: ['Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0', 'Kenney · Scribble Dungeons · kenney-assets.itch.io · CC0'], menude: () => app.screen === 'menu' || app.screen === 'turnuva' || (app.screen === 'oyun' && app.paused), ust: () => app.screen === 'oyun' ? cv.getBoundingClientRect().height * 0.18 : 0,
+Ortak.kur({ adres: 'https://furkiozknn.github.io/tebesir-kalesi/', kaynak: ['Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0', 'Kenney · Scribble Dungeons · kenney-assets.itch.io · CC0', 'Tomproberts · Chalkboard writing · commons.wikimedia.org · CC0', 'ci · 400 Sounds Pack · ci.itch.io · CC0', 'Qvantor · Alarm & Siren SFX · qvantor.itch.io · CC0'], menude: () => app.screen === 'menu' || app.screen === 'turnuva' || (app.screen === 'oyun' && app.paused), ust: () => app.screen === 'oyun' ? cv.getBoundingClientRect().height * 0.18 : 0,
   paylas: () => app.screen !== 'oyun' || !app.game || app.game.state !== 'over' || app.mode === 'izle' || app.tut ? '' : `Tebeşir Kalesi'nde maç bitti: MAVİ ${app.game.castleHp(0)} – KIRMIZI ${app.game.castleHp(1)}. Kaleni yıkabilir miyim?` });
 requestAnimationFrame(frame);
 })();

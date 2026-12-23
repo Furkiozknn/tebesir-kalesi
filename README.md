@@ -63,6 +63,7 @@ Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla dene
 
 ## Sürüm
 
+- `v0.9.0`: gerçek kayıt sesler: yol çizerken tahtada tebeşir, kaleye vuran gülle ve yıkılan burçta tuğla, maç başında okul zili.
 - `v0.8.0`: kısa ara sahneler: boş sınıfta iki kale, yıkılan ilk burç, turnuva finali ve maçın iki sonu. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
 - `v0.7.2`: izleme kipinden ekrana dokunarak menüye dönülür.
 - `v0.7.1`: öğretici bitince ekrana dokunmak tek oyunculu maçı başlatır; telefonda orada takılıp kalma düzeldi.
@@ -83,3 +84,5 @@ Kod MIT. Bkz. [LICENSE](LICENSE).
 Müzik: "Sketchbook 2024-01-24_02", Abstraction (Tallbeard Studios), [FREE Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle), CC0. Ayrıntı: `muzik/KAYNAK.txt`.
 
 Tahtadaki karalamalar: Kenney, [Scribble Dungeons](https://kenney-assets.itch.io/scribble-dungeons), CC0. Ayrıntı: `doku/KAYNAK.txt`.
+
+Tebeşir sesi: Tomproberts, [Chalkboard writing](https://commons.wikimedia.org/wiki/File:Chalkboard-writing.ogg); tuğla ve yıkım: ci, [400 Sounds Pack](https://ci.itch.io/400-sounds-pack); okul zili: Qvantor, [Alarm & Siren SFX](https://qvantor.itch.io/alarm-siren-sfx), hepsi CC0. Ayrıntı: `ses/KAYNAK.txt`.

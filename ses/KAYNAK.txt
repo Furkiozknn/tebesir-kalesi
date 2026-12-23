@@ -1,0 +1,6 @@
+tebesir1-tebesir6 (.ogg): tahtaya tebeşir, "Chalkboard-writing", Tomproberts, CC0; tek vuruşlar kesildi
+  https://commons.wikimedia.org/wiki/File:Chalkboard-writing.ogg
+tugla1, tugla2, yikim (.ogg): "bricks_place", "bricks_drop", "bricks_pile" + "stone_rumble", ci, 400 Sounds Pack, CC0
+  https://ci.itch.io/400-sounds-pack
+okulzili.ogg: "school-bell-ringing", Qvantor (Chisper), Alarm & Siren SFX, CC0; kısaltıldı
+  https://qvantor.itch.io/alarm-siren-sfx
