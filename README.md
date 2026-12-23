@@ -36,7 +36,7 @@ Tek oyunculu modda ok tuşları da 1. oyuncuyu yürütür.
 
 ## Modlar
 
-- **Öğretici:** altı adımda yol çizme, kayma ve kale yıkma; ilk açılışta seçili gelir
+- **Öğretici:** altı adımda yol çizme, kayma ve kale yıkma; ilk oyunda Oyna düğmesi bununla başlar, sonra menüden yeniden açılır
 - **Tek oyuncu:** sen ve bir bot, iki bota karşı
 - **Birlikte:** iki kişi aynı takımda
 - **Karşı karşıya:** iki kişi karşı takımlarda, yanlarında birer bot
@@ -77,6 +77,7 @@ Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla dene
 
 ## Sürüm
 
+- `v0.13.1`: yan tutulan telefonda maç sonundaki Menü düğmesi artık Skoru paylaş düğmesinin altında kalmaz, dik tutulan küçük telefonda başlık ayar düğmesine değmez.
 - `v0.13.0`: ana menüde en üstte tek büyük Oyna düğmesi var, ilk açılışta bir dakikalık öğreticiyle başlar; menüde sağ ve sol ok da çalışır. İlk galibiyet en ucuz ürüne yetecek kadar tebeşir verir. Süre bitince kaybedene artık kalen yıkıldı yazmaz. Markette ürün alınca düğme yerinden oynamaz.
 - `v0.12.0`: telefon ve tablet için yeni düzen: oyun bütün ekranı kaplar, dik tutunca tahta uzunlamasına döner; düğmeler büyüdü, devam edince üçten geri sayar. Yarıda bırakılan maçın tebeşiri kaydedilir. Müzik dosyası küçüldü, İngilizcede kalan yazılar çevrildi.
 - `v0.11.0`: market ürünleri standart, nadir, altın ve efsane diye ayrıldı; her kademenin kendi rozeti ve çerçevesi var. Gökkuşağı tebeşir artık parayla değil, turnuva kupasıyla açılır.

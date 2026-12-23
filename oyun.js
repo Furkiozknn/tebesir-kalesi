@@ -1068,7 +1068,7 @@ function hudTam(g) {
 function menuTam() {
   menuMaci(() => dunyaTam(app.game, false)); ctx.setTransform(EK, 0, 0, EK, 0, 0); ctx.fillStyle = 'rgba(16,26,23,.74)'; ctx.fillRect(0, 0, EW, EH);
   const dik = EH > EW, w = Math.min(EW - pay.l - pay.s - 28, dik ? 560 : 940), x0 = (pay.l + EW - pay.s - w) / 2, o = x0 + w / 2, ara = 8, sat = dik ? 6 : 3, alt = EH - pay.a - 40, kisa = EH < 700;
-  const by = dik ? Math.min(48, w / 9.4) : kisa ? Math.min(38, EH * .11) : 60, u = pay.u + (dik ? (kisa ? 50 : 76) : kisa ? 10 : 50);
+  const by = dik ? Math.min(48, w / 9.4) : kisa ? Math.min(38, EH * .11) : 60, u = pay.u + (dik ? (kisa ? 58 : 76) : kisa ? 10 : 50);
   yaz('TEBEŞİR KALESİ', o, u + by * .6, by, PAL.tebesir, w); const p = []; for (let i = 0; i <= 24; i++) p.push([o - by * 3.4 + i * by * .283, u + by * 1.25 + Math.sin(i * .5) * by * .08]); chalkLine(p, PAL.yol, 3, 5, false, .8);
   const yu = u + by * 1.25 + 24, pr = paragraf('Yolu sen çiz, kaleyi sen yık. Ama yol herkesi kaydırır.', o, yu, 14, PAL.soluk, w - 10), ust = yu + pr + 2;
   const h = Math.min(dik ? 60 : 70, (alt - ust - ara * (sat - 1)) / (sat + .45)), ho = h * 1.45, top = h * (sat - 1) + ho + ara * (sat - 1); let y = ust + Math.max(0, (alt - ust - top) * (dik ? .6 : .4));
@@ -1100,7 +1100,7 @@ function duraklaTam() {
   kutu(x, y, w, h); yaz('DURAKLATILDI', EW / 2, y + 42, 25, PAL.tebesir, w - 40); dugme('Devam', x + 18, y + 82, g, 56, () => { Audio.ui(); surdur(); }, true); dugme('Ana menü', x + 26 + g, y + 82, g, 56, anaMenu);
 }
 function sonTam(g) {
-  const dik = EH > EW, w = Math.min(480, EW - 20 - pay.l - pay.s), h = Math.min(dik ? 396 : 352, EH - pay.u - pay.a - 12), x = (EW - w) / 2, y = pay.u + (EH - pay.u - pay.a - h) / 2, o = EW / 2, z = g.winner;
+  const dik = EH > EW, w = Math.min(480, EW - 20 - pay.l - pay.s), h = Math.min(dik ? 396 : 352, EH - pay.u - pay.a - 12), x = dik ? (EW - w) / 2 : Math.max(pay.l + 8, Math.min((EW - w) / 2, EW - pay.s - 132 - w)), y = pay.u + (EH - pay.u - pay.a - h) / 2, o = x + w / 2, z = g.winner;   // sağ altta paylaş düğmesi durur
   let ad = z < 0 ? 'BERABERE' : `${teamName(z)} KAZANDI`; if (app.mode === 'tek') ad = z < 0 ? 'BERABERE' : !z ? 'KALE SENİN!' : g.why === 'sure' ? 'KAYBETTİN' : 'KALEN YIKILDI'; if (app.mode === 'turnuva') ad = z < 0 ? 'BERABERE' : z ? 'ELENDİN' : app.tur === 2 ? 'KUPA SENİN!' : 'TUR ATLADIN';
   ctx.globalAlpha = 1; kutu(x, y, w, h); yaz(ad, o, y + 30, 27, z < 0 ? PAL.tebesir : PAL.takim[z], w - 110);
   yaz({ yikim: 'kale yerle bir oldu', sure: 'süre bitti: kalesi daha sağlam olan kazandı', berabere: 'iki kale de aynı durumda' }[g.why], o, y + 56, 13, PAL.soluk, w - 24);
