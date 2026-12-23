@@ -343,6 +343,7 @@ function uiClick(x, y) {
       else if (Math.abs(y - 596) < 22 && Math.abs(x - 740) < 90) app.screen = 'menu';
     } else if (app.paused) { if (Ortak.dok && x > 640) app.screen = 'menu'; if (!Ortak.dok || Math.abs(x - 640) < 200) app.paused = false; }
     else if (app.tut && app.tut.done && app.tut.t > 0.8) newGame('tek');   // bekleme: Vur'a art arda basan maçı yanlışlıkla başlatmasın
+    else if (app.mode === 'izle' && !DEV) app.screen = 'menu';
   }
 }
 

@@ -102,3 +102,6 @@
 
 ## v0.7.1 (23.12.2026)
 - Öğretici bitince ekrana dokunmak tek oyunculu maçı başlatır; telefonda orada takılıp kalma düzeldi.
+
+## v0.7.2 (23.12.2026)
+- Izleme kipinden ekrana dokunarak menüye dönülür.
