@@ -119,6 +119,7 @@
 
 ## Market
 - Kurallar ve ekran `market.js` (yedi web oyununda aynı dosya, asıl testi `yaris/test/market.test.mjs`). Ürünler ve cüzdan oyunun kendi kodunda, `market` başlığı altında.
+- Kademe: üründe `kd` (yoksa standart, `n` nadir, `a` altın, `e` efsane). Efsanenin fiyatı `[{}]`, koşulu `kosul()`.
 - `save.tebesir`, `save.toplam` (seviye buradan), `save.yildiz`, `save.market`. Eski kayıt oynanan maçlara ve kupalara göre bir kez tebeşir ve yıldız alır.
 - Donanım `T.Game` seçeneği `ek` ile gider; verilmezse kurallar eskisiyle aynıdır. Süre bitince kaleler oranla karşılaştırılır, harçlı kale vurulmadan kazanmaz.
 - Cep ateşi `cepAtes`, zil `zilCal`; dokunmatikte Ateş ve Zil düğmeleri yalnız eldeyken görünür.
@@ -127,3 +128,6 @@
 
 ## v0.10.0 (23.12.2026)
 - Oyun içi market: tebeşir ve yıldızla kalem kutusu, cep ateşi, teneffüs zili, nöbetçi öğrenci, yol tebeşirleri, tahtalar ve şapkalar; sınıf, stok ve kupa kilitleriyle. Karşı karşıya kipinde donanım kapalı.
+
+## v0.11.0 (23.12.2026)
+- Market ürünleri standart, nadir, altın ve efsane diye ayrıldı; her kademenin kendi rozeti ve çerçevesi var. Gökkuşağı tebeşir artık parayla değil, turnuva kupasıyla açılır.

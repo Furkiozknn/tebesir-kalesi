@@ -45,6 +45,7 @@ Tek oyunculu modda ok tuşları da 1. oyuncuyu yürütür.
 ## Market
 
 Menüdeki Market satırından, B tuşundan ya da maç sonundan açılır. Gerçek parayla satış yoktur.
+Ürünler standart, nadir, altın ve efsane diye ayrılır; efsane parayla alınmaz, yalnız oyundaki bir başarıyla açılır.
 
 - **Tebeşir**: kaleye verdiğin her hasar 1, her nakavt 2 tebeşir verir; galibiyet zorluğa göre 8, 14 ya da 20 ekler.
 - **Yıldız**: kalenin dörtte üçü ayaktayken kazanmak 1, Zor rakibi yenmek 1, turnuvada tur atlamak 1, kupa 3 yıldız verir.
@@ -74,6 +75,7 @@ Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla dene
 
 ## Sürüm
 
+- `v0.11.0`: market ürünleri standart, nadir, altın ve efsane diye ayrıldı; her kademenin kendi rozeti ve çerçevesi var. Gökkuşağı tebeşir artık parayla değil, turnuva kupasıyla açılır.
 - `v0.10.0`: oyun içi market: tebeşir ve yıldızla kalem kutusu, cep ateşi, teneffüs zili, nöbetçi öğrenci, yol tebeşirleri, tahtalar ve şapkalar; sınıf, stok ve kupa kilitleriyle. Karşı karşıya kipinde donanım kapalı.
 - `v0.9.0`: gerçek kayıt sesler: yol çizerken tahtada tebeşir, kaleye vuran gülle ve yıkılan burçta tuğla, maç başında okul zili.
 - `v0.8.0`: kısa ara sahneler: boş sınıfta iki kale, yıkılan ilk burç, turnuva finali ve maçın iki sonu. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
