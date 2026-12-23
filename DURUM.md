@@ -99,3 +99,6 @@
 
 ## v0.7.0 (23.12.2026)
 - Tahtada solgun tebeşir karalamaları. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
+
+## v0.7.1 (23.12.2026)
+- Öğretici bitince ekrana dokunmak tek oyunculu maçı başlatır; telefonda orada takılıp kalma düzeldi.
