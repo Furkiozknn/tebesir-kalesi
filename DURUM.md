@@ -134,3 +134,6 @@
 
 ## v0.12.0 (23.12.2026)
 - Telefon ve tablet için yeni düzen: oyun bütün ekranı kaplar, dik tutunca tahta uzunlamasına döner; düğmeler büyüdü, devam edince üçten geri sayar. Yarıda bırakılan maçın tebeşiri kaydedilir. Müzik dosyası küçüldü, İngilizcede kalan yazılar çevrildi.
+
+## v0.13.0 (23.12.2026)
+- Ana menüde en üstte tek büyük Oyna düğmesi var, ilk açılışta bir dakikalık öğreticiyle başlar; menüde sağ ve sol ok da çalışır. İlk galibiyet en ucuz ürüne yetecek kadar tebeşir verir. Süre bitince kaybedene artık kalen yıkıldı yazmaz. Markette ürün alınca düğme yerinden oynamaz.
