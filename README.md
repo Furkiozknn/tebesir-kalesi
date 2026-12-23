@@ -32,6 +32,8 @@ and JavaScript, no dependencies.
 
 Tek oyunculu modda ok tuşları da 1. oyuncuyu yürütür.
 
+**Telefon ve tablet:** oyun bütün ekranı kaplar; dik tutunca tahta uzunlamasına döner. Solda parmağını koyduğun yerde çubuk belirir, sağda Vur ve Yol çiz (basılı tut), eldeyse Ateş ve Zil düğmeleri durur. İki oyunculu modlar klavye ister, telefonda gizlidir.
+
 ## Modlar
 
 - **Öğretici:** altı adımda yol çizme, kayma ve kale yıkma; ilk açılışta seçili gelir
@@ -71,10 +73,11 @@ Sonra tarayıcıda `http://127.0.0.1:8767/` adresini aç. Testler: `node tests/t
 
 ## Bilinen eksikler
 
-Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla denenmedi. Telefonda ekran tuşları var; yalnız telefon benzetiminde denendi.
+Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla denenmedi. Dar ve çentikli gerçek telefonda denenmedi.
 
 ## Sürüm
 
+- `v0.12.0`: telefon ve tablet için yeni düzen: oyun bütün ekranı kaplar, dik tutunca tahta uzunlamasına döner; düğmeler büyüdü, devam edince üçten geri sayar. Yarıda bırakılan maçın tebeşiri kaydedilir. Müzik dosyası küçüldü, İngilizcede kalan yazılar çevrildi.
 - `v0.11.0`: market ürünleri standart, nadir, altın ve efsane diye ayrıldı; her kademenin kendi rozeti ve çerçevesi var. Gökkuşağı tebeşir artık parayla değil, turnuva kupasıyla açılır.
 - `v0.10.0`: oyun içi market: tebeşir ve yıldızla kalem kutusu, cep ateşi, teneffüs zili, nöbetçi öğrenci, yol tebeşirleri, tahtalar ve şapkalar; sınıf, stok ve kupa kilitleriyle. Karşı karşıya kipinde donanım kapalı.
 - `v0.9.0`: gerçek kayıt sesler: yol çizerken tahtada tebeşir, kaleye vuran gülle ve yıkılan burçta tuğla, maç başında okul zili.

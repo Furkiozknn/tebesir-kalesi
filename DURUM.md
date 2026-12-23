@@ -131,3 +131,6 @@
 
 ## v0.11.0 (23.12.2026)
 - Market ürünleri standart, nadir, altın ve efsane diye ayrıldı; her kademenin kendi rozeti ve çerçevesi var. Gökkuşağı tebeşir artık parayla değil, turnuva kupasıyla açılır.
+
+## v0.12.0 (23.12.2026)
+- Telefon ve tablet için yeni düzen: oyun bütün ekranı kaplar, dik tutunca tahta uzunlamasına döner; düğmeler büyüdü, devam edince üçten geri sayar. Yarıda bırakılan maçın tebeşiri kaydedilir. Müzik dosyası küçüldü, İngilizcede kalan yazılar çevrildi.
