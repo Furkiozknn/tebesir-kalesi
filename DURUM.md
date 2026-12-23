@@ -140,3 +140,19 @@
 
 ## v0.13.1 (23.12.2026)
 - Yan tutulan telefonda maç sonundaki Menü düğmesi artık Skoru paylaş düğmesinin altında kalmaz, dik tutulan küçük telefonda başlık ayar düğmesine değmez.
+
+## Sonraki güncelleme (liste, 24.12.2026)
+
+23.12.2026 karakter testi ve telefon boyu denemesinden kalanlar. Hiçbiri oyunu bozmuyor; işe başlarken önce hâlâ geçerli mi bak.
+
+- Telefon, yan: kırmızı kale ve önündeki savunmacı "Vur" ile "Yol çiz" düğmelerinin altında kalıyor.
+- İlk maç Kolay zorlukta başlasın (şimdi Normal); öğretici adımları en az 2-3 saniye ekranda kalsın; vuruşta kimin vurduğu belli olsun; gülleye yaklaşınca vuruş yönü çizgisi.
+- Sonuç tablosu: "çizilen yol (m)", kendi kalesine verilen hasar ve sıradaki ürüne kaç tebeşir kaldığı.
+- Anlaşılmayan yazılar: nakavt, burç, 1P, bot, "gülle 3", Rövanş.
+- Kaya ve gülle dolgusu takılı tahtanın rengine uysun; şapkalar büyüsün; kilitli kartlarda kırmızı yazı azalsın.
+
+## Android paketi (24.12.2026)
+- Paket adı `io.github.furkiozknn.tebesirkalesi`, v0.13.1, sürüm kodu 1. Kaynak bu deponun dışında, `D:\Claude Code\android` klasöründe; oyun dosyaları buradan kopyalanır. Kancalar: `Ortak.geri()`, `Ortak.oyunda`, `window.GIZLILIK`, `__durum()`, `__ses()`.
+- Tablet (Galaxy Tab A7, Android 12) denemesi v0.13.0 ile 38/38, v0.13.1 ile 38/38: temiz kurulum, uçak kipinde ilk açılış, geri tuşu, arka plan, zorla kapatma, güncelleme, döndürme, kenar kaydırması, çentik payı, büyük yazı, paylaşma, İngilizce. 20 dakikada 60 kare, 28 derece, bellek 92 MB, dışarı giden istek yok.
+- Boyut: APK 1,8 MB, AAB 2,3 MB. Web paketi 0,9 MB (`muzik` yeniden sıkıştırıldı).
+- Elde denenemeyen: gelen arama, dar ve çentikli gerçek telefon, kulaklık çıkınca ses.
