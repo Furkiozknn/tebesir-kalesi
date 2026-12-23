@@ -35,7 +35,7 @@ function check(c, m) { if (c) { ok++; console.log('GECTI  ' + m); } else { bad++
   // 1) menü: Enter -> tek oyuncu
   check(await ev('__tk.app.screen') === 'menu', 'acilis menu');
   check(await ev('__tk.app.sel === __tk.MENU.findIndex(m => m.id === "ogretici")'), 'ilk acilista ogretici secili');
-  await ev('__tk.app.sel = 0');
+  await ev('localStorage.setItem("fo_sahne_tebesir_giris", "1"), __tk.app.sel = 0');   // giriş sahnesi tuş sınamasını bekletmesin
   await tap('Enter'); await sleep(300);
   check(await ev('__tk.app.screen + "/" + __tk.app.mode') === 'oyun/tek', 'Enter ile tek oyuncu basladi');
   await sleep(3300);                                     // geri sayım

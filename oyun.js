@@ -3,7 +3,7 @@
 (function () {
 const T = window.TK;
 const cv = document.getElementById('c');
-const ctx = cv.getContext('2d');
+let ctx = cv.getContext('2d');                // alçak kameralı ara sahne zemini ayrı tuvale çizer
 const W = T.W, H = T.H, F = T.F, CY = T.CY;
 
 // ------------------------------------------------------------------ palet (tek yer)
@@ -19,7 +19,10 @@ const FONT = '"Segoe Print", "Comic Sans MS", "Trebuchet MS", sans-serif';
 const font = (s, w) => `${w || 'bold'} ${s}px ${FONT}`;
 
 // ------------------------------------------------------------------ ölçek
+let genis = false;                             // ara sahnede tuval pencereyi doldurur, dik telefonda da
 function fit() {
+  if (genis) { const k = W / Math.max(innerWidth, innerHeight); cv.width = Math.round(innerWidth * k); cv.height = Math.round(innerHeight * k); cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px'; return; }
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const s = Math.min(window.innerWidth / W, window.innerHeight / H);
   cv.style.width = Math.floor(W * s) + 'px'; cv.style.height = Math.floor(H * s) + 'px';
 }
@@ -91,6 +94,9 @@ const Audio = (() => {
     erase() { noise(0.5, 1800, 0.5, 0.3); noise(0.3, 700, 0.6, 0.2); },
     ignite() { noise(0.5, 1200, 0.5, 0.3, 'highpass'); tone(160, 420, 0.3, 0.16, 'sawtooth'); },
     ui() { tone(700, 900, 0.05, 0.08, 'triangle'); },
+    zil() { for (let i = 0; i < 26; i++) setTimeout(() => tone(i % 2 ? 1480 : 1245, i % 2 ? 1470 : 1240, 0.09, 0.07 * (1 - i / 30), 'square'), i * 42); },
+    yuru(k) { tone(70, 46, 0.16, 0.22 * (k || 1), 'sine'); },
+    huzun() { [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, f * 0.97, 0.5, 0.16, 'triangle'), i * 260)); },
     win() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, f, 0.25, 0.18, 'triangle'), i * 120)); },
   };
   return Object.assign({ init, apply }, P);
@@ -186,6 +192,7 @@ const MENU = MODES.map(m => ({ id: m.id, label: () => m.ad, desc: m.acik })).con
   { id: 'ses', label: () => 'Ses: ' + (save.ses ? 'Açık' : 'Kapalı'), desc: '' },
   { id: 'muzik', label: () => 'Müzik: ' + (save.muzik ? 'Açık' : 'Kapalı'), desc: '' },
   { id: 'yardim', label: () => 'Nasıl oynanır', desc: '' },
+  { id: 'hikaye', label: () => 'Hikâye', desc: 'açılış sahnesini yeniden izle' },
 ]);
 
 if (save.ilk) app.sel = MENU.findIndex(m => m.id === 'ogretici');   // ilk açılışta öğretici seçili gelir
@@ -278,9 +285,9 @@ cv.addEventListener('mousemove', e => {
 });
 
 // ------------------------------------------------------------------ menü düzeni
-const MENU_X = 640, MENU_Y0 = 242, MENU_STEP = 36;
+const MENU_X = 640, MENU_Y0 = 242, MENU_STEP = 33;
 // dokunmatikte iki sütun: 36 birimlik satır parmak için küçük kalıyordu
-const menuYer = i => Ortak.dok ? { x: i % 2 ? 865 : 415, y: 262 + (i >> 1) * 64, h: 32 } : { x: MENU_X, y: MENU_Y0 + i * MENU_STEP, h: 18 };
+const menuYer = i => Ortak.dok ? { x: i % 2 ? 865 : 415, y: 262 + (i >> 1) * 64, h: 32 } : { x: MENU_X, y: MENU_Y0 + i * MENU_STEP, h: 17 };
 function menuHit(x, y) {
   for (let i = 0; i < MENU.length; i++) { const p = menuYer(i); if (Math.abs(y - p.y) < p.h && Math.abs(x - p.x) < 210) return i; }
   return -1;
@@ -288,12 +295,13 @@ function menuHit(x, y) {
 function menuDo(i) {
   const m = MENU[i]; Audio.ui();
   if (m.id === 'turnuva') turnuvaAc();
-  else if (MODES.some(x => x.id === m.id)) newGame(m.id);
+  else if (MODES.some(x => x.id === m.id)) basla(m.id);
   else if (m.id === 'zorluk') { save.zorluk = (save.zorluk + 1) % 3; writeSave(); }
   else if (m.id === 'arena') { save.arena = (save.arena + 1) % 4; writeSave(); }
   else if (m.id === 'ses') { save.ses = !save.ses; writeSave(); Audio.apply(); }
   else if (m.id === 'muzik') { save.muzik = !save.muzik; writeSave(); Audio.apply(); }
   else if (m.id === 'yardim') app.screen = 'yardim';
+  else if (m.id === 'hikaye') girisSahnesi(() => { });
 }
 function turnuvaAc() {
   if (!save.turnuva) { save.turnuva = new T.Turnuva((Math.random() * 1e9) | 0); writeSave(); }
@@ -302,7 +310,7 @@ function turnuvaAc() {
 function turnuvaDevam() {              // sıradaki maç; turnuva bittiyse yenisi
   Audio.ui();
   if (save.turnuva.bitti) { save.turnuva = null; turnuvaAc(); }
-  else newGame('turnuva');
+  else basla('turnuva');
 }
 // maç bitti: turnuvada berabere kalan maç yeniden oynanır, öbürleri kura tablosuna döner
 function sonra() { if (app.mode === 'turnuva' && app.game.winner >= 0) turnuvaAc(); else newGame(app.mode); }
@@ -382,7 +390,7 @@ function handleEvents() {
         Audio.castle(e.big); app.shake = Math.max(app.shake, e.big ? 12 : 3); if (e.big) app.hitstop = 0.08;
         floatText(e.x + (e.team ? -30 : 30), e.y - 20, '-' + e.dmg, e.big ? PAL.yol : PAL.tebesir); break;
       }
-      case 'segdown': Audio.segdown(); app.shake = 16; banner(`${teamName(e.team)} kalesinin burcu yıkıldı!`, PAL.takim[e.team], 1.6); break;
+      case 'segdown': Audio.segdown(); app.shake = 16; siradaki = () => burcSahnesi(e.team); banner(`${teamName(e.team)} kalesinin burcu yıkıldı!`, PAL.takim[e.team], 1.6); break;
       case 'ballbreak': chips(e.x, e.y, PAL.gulle, 12); break;
       case 'ballspawn': puff(e.x, e.y, PAL.gulle, 14, 70, 0.7); Audio.spawn(); break;
       case 'dry': Audio.dry(); break;
@@ -392,7 +400,7 @@ function handleEvents() {
       case 'ignite': Audio.ignite(); puff(e.x, e.y, OZEL.ates.col, 14, 120, 0.5); break;
       case 'chalkwall': Audio.wall(); puff(e.x, e.y, PAL.tebesir, 7, 90, 0.4); app.shake = Math.max(app.shake, 3); break;
       case 'overtime': banner('UZATMA: 1 dakika daha, kalesi sağlam olan kazanır', PAL.yol, 2.2); Audio.whistle(); break;
-      case 'over': Audio.whistle(); setTimeout(() => Audio.win(), 400); onOver(e); break;
+      case 'over': Audio.whistle(); onOver(e); siradaki = () => { if (!kapanis(e.winner, e.why)) setTimeout(() => Audio.win(), 400); }; break;
     }
   }
 }
@@ -439,7 +447,7 @@ function drawTutorial() {
 
 // ------------------------------------------------------------------ güncelle
 const DEV = params.has('demo') || params.has('sahne') || params.has('ileri');
-function update(dt) {
+function stepFx(dt) {
   app.t += dt;
   wob = Math.floor(app.t * 10);
   for (const f of app.fx) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.k === 'tas') { f.vy += 600 * dt; f.vx *= 0.98; f.rot += dt * 8; } else { f.vx *= 0.92; f.vy *= 0.92; } }
@@ -447,6 +455,10 @@ function update(dt) {
   if (app.fx.length > 400) app.fx.splice(0, app.fx.length - 400);
   if (app.banner) { app.banner.t += dt; if (app.banner.t > app.banner.dur) app.banner = null; }
   app.shake = Math.max(0, app.shake - dt * 30);
+}
+function update(dt) {
+  if (app.screen === 'sahne') return;
+  stepFx(dt);
   if (app.screen !== 'oyun') { pressed.clear(); if (app.menuGame && app.menuGame.state === 'play') { app.menuGame.step(dt); app.menuGame.drain(); } return; }
   const g = app.game;
   if (g.state === 'over') { app.endT += dt; pressed.clear(); return; }
@@ -463,7 +475,10 @@ function update(dt) {
   g.step(dt, inputs);
   handleEvents();
   if (app.tut) stepTutorial(dt);
-  // izler
+  stepIz(g, dt);
+  for (const h of app.hints) h.t -= dt;
+}
+function stepIz(g, dt) {
   g.heroes.forEach((h, i) => {
     const v = app.view.heroes[i];
     v.flash = Math.max(0, v.flash - dt * 4); v.swingA = Math.max(0, v.swingA - dt * 6);
@@ -474,7 +489,6 @@ function update(dt) {
   if (g.ball) { app.view.ballTrail.push({ x: g.ball.x, y: g.ball.y, t: 0 }); }
   for (const p of app.view.ballTrail) p.t += dt;
   app.view.ballTrail = app.view.ballTrail.filter(p => p.t < 0.3);
-  for (const h of app.hints) h.t -= dt;
 }
 
 // ------------------------------------------------------------------ çizim: oyun
@@ -713,17 +727,20 @@ function drawControlsHint() {
   if (m === 'tek' || m === 'turnuva') text('WASD/Oklar · vur F/Boşluk/Enter · yol G/Shift (basılı tut)', 640, H - 30, 15, PAL.soluk);
   else { text(p1, 330, H - 30, 14, PAL.takim[0]); text(p2, 950, H - 30, 14, m === 'karsi' ? PAL.takim[1] : PAL.takim[0]); }
 }
-function drawGame() {
-  const g = app.game;
-  ctx.save();
-  if (app.shake > 0) ctx.translate((Math.random() - 0.5) * app.shake, (Math.random() - 0.5) * app.shake);
+function drawWorld() {
   drawField();
   drawPaths();
   drawSpecial();
   drawCastle(0); drawCastle(1);
   drawBall();
-  g.heroes.forEach(drawHero);
+  app.game.heroes.forEach(drawHero);
   drawFx();
+}
+function drawGame() {
+  const g = app.game;
+  ctx.save();
+  if (app.shake > 0) ctx.translate((Math.random() - 0.5) * app.shake, (Math.random() - 0.5) * app.shake);
+  drawWorld();
   ctx.restore();
   drawHud();
   drawControlsHint();
@@ -816,7 +833,7 @@ function drawMenu() {
   MENU.forEach((m, i) => {
     const { x, y } = menuYer(i), sel = i === app.sel;
     if (Ortak.dok) chalkRect(x - 210, y - 27, 420, 54, sel ? PAL.yol : PAL.soluk, sel ? 3 : 2, 400 + i);
-    else if (sel) { chalkLine([[452, y + 18], [828, y + 18]], PAL.yol, 3, 400 + i); text('›', 450, y, 30, PAL.yol); }
+    else if (sel) { chalkLine([[452, y + 17], [828, y + 17]], PAL.yol, 3, 400 + i); text('›', 450, y, 30, PAL.yol); }
     text(m.label(), x, y, sel ? 28 : 24, sel ? PAL.yol : PAL.tebesir);
   });
   const d = MENU[app.sel].desc;
@@ -875,6 +892,173 @@ function drawHelp() {
   text('Esc / Enter: geri', 640, 630, 16, PAL.soluk);
 }
 
+// ------------------------------------------------------------------ ara sahneler
+// Ayrı bir maç nesnesinde, oyunun kendi çizimi ve kurallarıyla oynar; bitince app eski hâline döner: süre, can, kayıt ve rastgelelik değişmez.
+let siradaki = null, basili = false, yut = false, birikim = 0, carpma = [0, 0];
+window.addEventListener('pointerdown', () => { basili = true; yut = false; }, true);
+for (const o of ['pointerup', 'pointercancel']) window.addEventListener(o, () => { basili = false; }, true);
+window.addEventListener('touchend', e => { if (yut && e.cancelable) e.preventDefault(); yut = false; }, { capture: true, passive: false });   // sahneyi geçen uzun dokunuş, kalkınca alttaki düğmeye basmaz
+const yumus = k => k * k * (3 - 2 * k), ara = (a, b, k) => a + (b - a) * k, dilim = (t, a, b) => yumus(T.clamp((t - a) / (b - a), 0, 1));
+function sahneAc(l, bitti, koru) {
+  if (Sahne.acik) return;
+  const asil = { screen: app.screen, game: app.game, view: app.view, fx: app.fx, shake: app.shake, hitstop: app.hitstop, banner: app.banner };
+  app.screen = 'sahne'; app.fx = []; app.shake = app.hitstop = 0; pressed.clear(); document.body.classList.add('sahnede'); genis = true; fit();
+  Sahne.oyna(l, { koru, bitti() { Object.assign(app, asil); siradaki = null; pressed.clear(); yut = basili; genis = false; fit(); ctx.setTransform(1, 0, 0, 1, 0, 0); document.body.classList.remove('sahnede'); bitti(); } });
+}
+// sahnenin maçı: kahramanlar [x, y, bakış] ile yerleşir, verilmeyen görünmez; kaynak verilirse onun kaleleri, kayaları ve yolları
+function sahneMaci(yer, kaynak) {
+  const g = app.game = new T.Game({ seed: 5, ctrl: ['bos', 'bos', 'bos', 'bos'], arena: kaynak ? kaynak.arena : 0, special: false });
+  g.checkEnd = () => { }; g.ballT = 1e9; birikim = 0;   // sahnedeki maç hiç bitmez, kayda yazılmaz
+  app.fx = []; app.shake = app.hitstop = 0;
+  g.heroes.forEach((h, i) => { const y = yer[i]; h.sakli = !y; [h.x, h.y, h.face] = y || [60 + i * 40, 690, 0]; });
+  if (kaynak) { g.castles.forEach((c, t) => { c.seg = kaynak.castles[t].seg.slice(); }); g.paths = kaynak.paths.filter(p => p.pts.length > 1).map(p => ({ ...p, live: false, age: Math.min(p.age, 6) })); }
+  app.view = { heroes: g.heroes.map(() => ({ trail: [], flash: 0, swingA: 0 })), ballTrail: [] };
+  return g;
+}
+function sahneAdim(dt, girdi, hiz) {
+  stepFx(dt); birikim = Math.min(birikim + dt * (hiz || 1), 0.1);
+  while (birikim >= 1 / 60) { birikim -= 1 / 60; if (app.hitstop > 0) { app.hitstop -= 1 / 60; continue; } app.game.step(1 / 60, girdi); handleEvents(); siradaki = null; stepIz(app.game, 1 / 60); }
+}
+function gulleKoy(x, y) { app.game.ball = { x, y, vx: 0, vy: 0, r: T.BALL.r, last: -1, lastId: -1, spin: 0 }; }
+function yolKoy(team, f, x0, x1) { const pts = []; for (let i = 0, n = Math.round(Math.abs(x1 - x0) / 14); i <= n; i++) { const x = ara(x0, x1, i / n); pts.push({ x, y: f(x) }); } app.game.paths.push({ team, owner: team * 2, pts, age: 0, live: true, kind: null }); }
+
+// tahtanın asılı olduğu sınıf: duvar, saat, sıralar ve pencereden düşen ışık (isik 1 gündüz, 0 gece; yakın planda verilmez)
+function sinif(isik) {
+  const dik = cv.height > cv.width, sx = dik ? 640 : 1530, sy = dik ? -330 : 90, gr = ctx.createLinearGradient(0, -400, 0, 1100);
+  gr.addColorStop(0, '#2f3431'); gr.addColorStop(0.75, '#4a4a40'); gr.addColorStop(0.751, '#2c2822'); gr.addColorStop(1, '#1c1916');
+  ctx.fillStyle = gr; ctx.fillRect(-2600, -2600, 6500, 6500);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(14, 18, W, H); ctx.drawImage(bg, 0, 0);
+  ctx.fillStyle = '#d9d2bf'; ctx.beginPath(); ctx.arc(sx, sy, 74, 0, 7); ctx.fill(); ctx.strokeStyle = PAL.cerceveKoyu; ctx.lineWidth = 12; ctx.stroke();
+  ctx.lineCap = 'round'; ctx.lineWidth = 7; for (const [a, l] of [[2.2, 36], [-Math.PI / 2 + app.t * 0.12, 54]]) { ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a) * l, sy + Math.sin(a) * l); ctx.stroke(); }
+  for (let i = -4; i < 9; i++) for (const [y, b, r] of [[900, 1, '#231d18'], [1120, 1.5, '#17130f']]) { const x = 640 + (i - 2) * 330 * b; ctx.fillStyle = r; ctx.fillRect(x - 125 * b, y, 250 * b, 26 * b); ctx.fillRect(x - 108 * b, y, 14 * b, 260); ctx.fillRect(x + 94 * b, y, 14 * b, 260); ctx.fillRect(x - 70 * b, y - 62 * b, 140 * b, 48 * b); }
+  if (isik > 0) for (const x of [-60, 330, 720]) { const k = (1 - isik) * 520; ctx.fillStyle = `rgba(255,196,120,${0.2 * isik})`; ctx.beginPath(); ctx.moveTo(x + k, -260); ctx.lineTo(x + 250 + k, -260); ctx.lineTo(x + 560 + k, 760); ctx.lineTo(x + 310 + k, 760); ctx.fill(); }
+  ctx.fillStyle = `rgba(6,10,22,${isik === undefined ? 0.22 : 0.45 * (1 - isik)})`; ctx.fillRect(-2600, -2600, 6500, 6500);
+}
+// üstten kamera: gen x yuk birimlik kutu her ekranda bantlarla yazının arasına sığar
+function ustten(x, y, gen, yuk, aci, isik) {
+  const s = Math.min(cv.width / gen, cv.height * 0.62 / yuk), q = () => (Math.random() - 0.5) * app.shake;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.translate(cv.width / 2 + q(), cv.height * 0.43 + q()); ctx.rotate(aci); ctx.scale(s, s); ctx.translate(-x, -y); sinif(isik);
+}
+const kahramanlar = () => app.game.heroes.forEach((h, i) => { if (!h.sakli) drawHero(h, i); });
+// kale tebeşirle aşağıdan yukarı çizilir
+function kaleCiz(t, p) {
+  if (p <= 0) return; if (p >= 1) return drawCastle(t);
+  const r = T.castleRect(t), y = r.y + r.h - (r.h + 46) * p; ctx.save(); ctx.beginPath(); ctx.rect(r.x - 40, y, r.w + 80, r.y + r.h + 20 - y); ctx.clip(); drawCastle(t); ctx.restore();
+  if (y > r.y) { puff(r.x + Math.random() * r.w, y, PAL.tebesir, 1, 50, 0.5); Audio.chalk(); }
+}
+// alçak kamera: tahta zemin olur, kahramanlar, gülle ve burçlar ayağa kalkar. (kx, ky) kameranın yeri, yon baktığı yön, yuk yüksekliği
+const zemin = document.createElement('canvas'), ZK = 1.2;
+function alcaktan(kx, ky, yon, yuk) {
+  const g = app.game, eski = ctx, A = cv.width, B = cv.height, f = A * (B > A ? 1.05 : 0.8), hz = B * 0.33 + (Math.random() - 0.5) * app.shake, c = Math.cos(yon), s = Math.sin(yon);
+  if (!zemin.width || zemin.width !== 1100) { zemin.width = 1100; zemin.height = 1100; }
+  ctx = zemin.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#141b19'; ctx.fillRect(0, 0, 1100, 1100);
+  ctx.translate(550, 1100); ctx.scale(ZK, ZK); ctx.rotate(-yon - Math.PI / 2); ctx.translate(-kx, -ky); ctx.drawImage(bg, 0, 0); drawField(); drawPaths(); ctx = eski;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); const gr = ctx.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, '#0b100f'); gr.addColorStop(1, '#22302c'); ctx.fillStyle = '#141b19'; ctx.fillRect(0, 0, A, B); ctx.fillStyle = gr; ctx.fillRect(0, 0, A, hz + 2);
+  if (karalama.naturalWidth) { ctx.globalAlpha = 0.1; for (let i = 0; i < 7; i++) { const b = B * (0.12 + i % 3 * 0.04), x = ((i * 0.29 - yon * 0.4 - (kx * s - ky * c) * 0.0004) % 1.4 + 1.4) % 1.4 * A - A * 0.2; ctx.drawImage(karalama, i % 6 * 128, (i / 6 | 0) * 128, 128, 128, x - b / 2, hz * (0.42 + i % 2 * 0.22) - b / 2, b, b); } ctx.globalAlpha = 1; }
+  const adim = B > 900 ? 3 : 2;
+  for (let y = Math.ceil(hz) + 2; y < B; y += adim) { const z = yuk * f / (y - hz), z2 = yuk * f / (y + adim - hz); if (z * ZK > 1100) continue; const w = A * z / f * ZK; ctx.drawImage(zemin, 550 - w / 2, 1100 - z * ZK, w, Math.max(0.6, (z - z2) * ZK), 0, y, A, adim + 0.6); }
+  const sis = ctx.createLinearGradient(0, hz - 2, 0, hz + B * 0.12); sis.addColorStop(0, 'rgba(30,43,39,1)'); sis.addColorStop(1, 'rgba(30,43,39,0)'); ctx.fillStyle = sis; ctx.fillRect(0, hz - 2, A, B * 0.12 + 2);
+  const dur = [], koy = (x, y, ciz, yakin) => { const z = (x - kx) * c + (y - ky) * s; if (z > (yakin || 40)) dur.push([z, (y - ky) * c - (x - kx) * s, ciz]); };
+  for (const t of [0, 1]) { const r = T.castleRect(t), h = r.h / T.CASTLE.seg; for (let i = 0; i < T.CASTLE.seg; i++) koy(t ? r.x : r.x + r.w, r.y + (i + 0.5) * h, () => dikBurc(t, i, h - 3), 260); }
+  for (const k of g.rocks) koy(k.x, k.y, () => { ctx.fillStyle = '#34493f'; ctx.beginPath(); ctx.arc(0, -k.r * 0.7, k.r, 0, 7); ctx.fill(); ctx.save(); ctx.clip(); hatch(-k.r, -k.r * 1.7, k.r * 2, k.r * 2, PAL.kaya, 9, 30, 0.6); ctx.restore(); chalkCircle(0, -k.r * 0.7, k.r, PAL.tebesir, 3, 40); });
+  g.heroes.forEach((h, i) => { if (!h.sakli) koy(h.x, h.y, () => { const e = h.face; ctx.translate(-h.x, -h.y - h.r); h.face = e - yon - Math.PI / 2; drawHero(h, i); h.face = e; }); });
+  if (g.ball) koy(g.ball.x, g.ball.y, () => { const v = app.view.ballTrail; ctx.translate(-g.ball.x, -g.ball.y - g.ball.r); app.view.ballTrail = []; drawBall(); app.view.ballTrail = v; });
+  const fx = app.fx; for (const o of fx) if (o.k !== 'tas') koy(o.x, o.y, () => { ctx.translate(-o.x, -o.y - 14); app.fx = [o]; drawFx(); });
+  koy(carpma[0], carpma[1], () => { ctx.translate(-carpma[0], -carpma[1] - 30); app.fx = fx.filter(o => o.k === 'tas'); drawFx(); });
+  dur.sort((a, b) => b[0] - a[0]); for (const [z, l, ciz] of dur) { ctx.save(); ctx.translate(A / 2 + l * f / z, hz + yuk * f / z); ctx.scale(f / z, f / z); ciz(); ctx.restore(); } app.fx = fx;
+}
+function dikBurc(t, i, w) {
+  const k = app.game.castles[t].seg[i] / T.CASTLE.segHp, col = PAL.takim[t], q = t * 50 + i * 7, b = 104;
+  if (k <= 0) { for (let j = 0; j < 8; j++) { const x = -w / 2 + 6 + (j * 37 + i * 13) % (w - 12), y = -(j * 23 + i * 11) % 20; chalkLine([[x - 8, y], [x - 1, y - 11], [x + 9, y - 2]], j % 2 ? col : 'rgba(238,234,223,0.6)', 2.5, q + j); } return; }
+  ctx.fillStyle = '#1b2824'; ctx.fillRect(-w / 2, -b, w, b); ctx.globalAlpha = 0.6; ctx.fillStyle = PAL.takimKoyu[t]; ctx.fillRect(-w / 2, -b, w, b); ctx.globalAlpha = 1;
+  hatch(-w / 2, -b, w, b, col, 11, q, 0.3); chalkRect(-w / 2 + 1, -b, w - 2, b, col, 3, q); chalkLine([[0, -b * 0.62], [0, -b * 0.4]], PAL.tebesir, 4, q + 1);
+  for (let m = 0; m < 3; m++) chalkRect(-w / 2 + 2 + m * w / 3, -b - 13, w / 3 - 6, 13, col, 2, q + m + 3);
+  for (let j = 0; j < Math.round((1 - k) * 4); j++) { const x = -w / 2 + 8 + (j * 29 + i * 17) % (w - 20), y = -b + 14 + j * 19 % (b - 40); chalkLine([[x, y], [x + 6, y + 8], [x + 1, y + 15], [x + 9, y + 24]], PAL.tebesir, 2, q + 20 + j, false, 0.8); }
+  if (i === 1) { chalkLine([[w / 2, -b - 8], [w / 2, -b - 60]], PAL.tebesir, 3, t * 9 + 1); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(w / 2, -b - 60); ctx.lineTo(w / 2 + 34, -b - 50 + Math.sin(app.t * 5 + t) * 4); ctx.lineTo(w / 2, -b - 40); ctx.fill(); }
+}
+const duman = (x, y, n, col) => { for (let i = 0; i < n; i++) app.fx.push({ k: 'toz', x, y: y + (Math.random() - 0.5) * 70, vx: (Math.random() - 0.5) * 40, vy: (Math.random() - 0.5) * 90, life: 1 + Math.random() * 1.4, t: 0, col, r: 5 + Math.random() * 10 }); };
+function burcDusur(t, i) {
+  const r = T.castleRect(t); carpma = [t ? r.x : r.x + r.w, r.y + (i + 0.5) * r.h / T.CASTLE.seg]; app.game.castles[t].seg[i] = 0;
+  chips(carpma[0], carpma[1], PAL.takim[t], 26); duman(carpma[0], carpma[1], 20, '#8d9a92'); Audio.segdown(); app.shake = 18;
+}
+
+function girisSahnesi(bitti) {
+  let g; const yol = x => T.CY + Math.sin((x - 250) / 95) * 70, yol2 = x => T.CY + 40 - Math.sin((x - 560) / 190) * 46;
+  sahneAc([
+    { sure: 3.8, yazi: 'Zil çaldı, sınıf boşaldı. Tahtada iki kale kaldı.', gir() { g = sahneMaci([]); Audio.zil(); }, kare(k, t, dt) {   // geniş: ışık çekilir, kaleler çizilir
+      stepFx(dt); const y = yumus(k); ustten(640, ara(372, 384, y), ara(1620, 1340, y), ara(860, 700, y), 0, 1 - dilim(t, 0.4, 3));
+      drawField(); kaleCiz(0, dilim(t, 0.8, 2.3)); kaleCiz(1, dilim(t, 1.3, 2.9)); drawFx(); } },
+    { sure: 3.9, yazi: 'Mavi kale senin. Kırmızılar onu yıkmaya geliyor.', gir() { g = sahneMaci([[205, T.CY - 60, 0], [205, T.CY + 60, 0], [830, T.CY - 46, Math.PI], [890, T.CY + 50, Math.PI]]); g.heroes[0].sakli = g.heroes[1].sakli = true; }, kare(k, t, dt) {   // yakın: önce senin kalen, sonra karşıdan gelenler
+      for (const [i, a] of [[0, 0.35], [1, 0.75]]) if (t > a && g.heroes[i].sakli) { g.heroes[i].sakli = false; puff(g.heroes[i].x, g.heroes[i].y, PAL.takim[0], 14, 90, 0.6); Audio.respawn(); }
+      sahneAdim(dt, t > 1.5 ? [null, null, { mx: -1, my: 0 }, { mx: -1, my: 0 }] : null, 0.7); const p = dilim(t, 1.5, 2.4); if (t > 2 && Math.floor(t * 4) !== Math.floor((t - dt) * 4)) Audio.yuru(0.7);
+      ustten(ara(190 + t * 8, g.heroes[2].x + 20, p), T.CY - 4, ara(430, 340, p), ara(290, 230, p), ara(-0.07, 0.1, p)); drawField(); drawCastle(0); drawCastle(1); kahramanlar(); drawFx(); } },
+    { sure: 4, yazi: 'Elinde tebeşir var. Çizdiğin yol herkesi kaydırır.', gir() { g = sahneMaci([[210, yol(210), 0], null, [150, T.CY + 60, 0]]); yolKoy(0, yol, 200, 214); g.heroes[2].onPath = true; g.heroes[2].vx = 300; }, kare(k, t, dt) {   // yandan izleyen kamera: sen çizersin, kırmızı da aynı yolda kayar
+      const h = g.heroes[0], o = g.heroes[2], p = g.paths[0].pts, xo = o.x, git = (q, x) => { q.x = x; q.y = yol(x); q.face = Math.atan2(yol(x + 8) - yol(x - 8), 16); };
+      git(h, ara(210, 960, k)); while (p[p.length - 1].x < h.x - 14) { const x = p[p.length - 1].x + 13; p.push({ x, y: yol(x) }); puff(x, yol(x), PAL.yol, 1, 30, 0.5); Audio.chalk(); } git(o, ara(150, h.x - 74, dilim(t, 0.6, 3))); o.vx = (o.x - xo) / dt; h.ink = T.INK.max * (1 - k * 0.7);
+      stepFx(dt); stepIz(g, dt); ustten(ara(h.x + 10, (h.x + o.x) / 2, dilim(t, 0.8, 2.4)), T.CY - 4, ara(360, 500, yumus(k)), ara(240, 330, yumus(k)), 0.12); drawField(); drawPaths(); drawCastle(1); kahramanlar(); drawFx(); } },
+    { sure: 4.2, yazi: 'Gülleyi o yola ver, kırmızı burçları yık!', gir() { g = sahneMaci([[548, yol2(600), 0]]); yolKoy(0, yol2, 610, 1130); gulleKoy(604, yol2(604)); g.castles[1].seg = [9, 9, 5, 9]; carpma = [1154, yol2(1140)]; }, kare(k, t, dt) {   // alçak: gülle yolda kayıp burca çarpar
+      const h = g.heroes[0], b = g.ball; h.face = Math.atan2(yol2(640) - h.y, 640 - h.x); sahneAdim(dt, [{ mx: 0, my: 0, hit: t > 0.7 && h.cd <= 0 && b && b.last < 0 }], t < 0.75 ? 1 : 0.62); if (b) carpma = [b.x, b.y];
+      const x = Math.min(carpma[0], 900), p = dilim(t, 0.7, 2.6); alcaktan(ara(236, Math.max(236, x - 170), p), ara(T.CY + 84, T.CY + 10, p), ara(-0.14, 0.02, p), ara(86, 100, p)); } },
+  ], bitti);
+}
+function basla(mode) {
+  const gir = () => { if (mode === 'turnuva' && save.turnuva.tur === 2 && !DEV && Sahne.ilk('tebesir', 'final')) finalSahnesi(save.turnuva.rakip, () => newGame(mode)); else newGame(mode); };
+  if (mode !== 'izle' && Sahne.ilk('tebesir', 'giris')) girisSahnesi(gir); else gir();
+}
+
+// maçın ilk yıkılan burcu: tek kişilikte ve yalnız bir kez; sonra maç kısa sayımla kaldığı yerden sürer
+function burcSahnesi(t, zorla) {
+  const g0 = app.game; if (!zorla && (DEV || !['tek', 'turnuva'].includes(app.mode) || g0.state !== 'play' || !Sahne.ilk('tebesir', 'burc'))) return;
+  const i = Math.max(0, g0.castles[t].seg.indexOf(0)), yon = t ? 0 : Math.PI, ex = t ? 1154 : 126, iy = T.castleRect(t).y + (i + 0.5) * 59; let g, dustu;
+  sahneAc([
+    { sure: 3.6, yazi: t ? 'Kırmızının bir burcu düştü. Üç burç kaldı.' : 'Bir burcun düştü. Kalende üç burç kaldı.', gir() { g = sahneMaci([], g0); g.castles[t].seg[i] = 2; dustu = false; }, kare(k, t2, dt) {
+      if (t2 > 0.55 && !dustu) { dustu = true; burcDusur(t, i); } stepFx(dt); if (dustu && t2 < 2 && Math.random() < 0.2) duman(ex, iy, 1, '#8d9a92');
+      const p = yumus(k), y = ara(iy, T.CY, 0.6); alcaktan(ex - (t ? 1 : -1) * ara(410, 340, p), y + ara(46, -34, p) * (t ? 1 : -1), yon + ara(-0.12, 0.1, p), ara(66, 88, p)); } },
+    { sure: 3.6, yazi: t ? 'Açtığın yol dururken onlar da oradan gelir.' : 'Gülleyi geri vur: geldiği yoldan onlara döner.', gir() {   // ters taraf: yıkık kalenin önünden karşıya
+      g = sahneMaci(t ? [null, null, [985, T.CY - 60, Math.PI], [1020, T.CY + 40, Math.PI]] : [[236, T.CY + 34, 0], null, [930, T.CY - 20, Math.PI], [1010, T.CY + 40, Math.PI]], g0);
+      g.paths = []; yolKoy(0, x => T.CY - 10 + Math.sin(x / 130) * 34, t ? 330 : 1000, t ? 1040 : 300); if (!t) gulleKoy(290, T.CY + 18); }, kare(k, t2, dt) {
+      const o = i => { const q = g.heroes[i], n = q.x - 40, a = Math.atan2(T.CY - 10 + Math.sin(n / 130) * 34 + (i - 2.5) * 50 - q.y, -40); return { mx: Math.cos(a), my: Math.sin(a) }; };
+      if (!t && g.ball) { g.heroes[0].face = Math.atan2(g.ball.y - g.heroes[0].y - 6, g.ball.x - g.heroes[0].x); } sahneAdim(dt, [{ mx: 0, my: 0, hit: !t && t2 > 0.8 && t2 < 1 }, null, o(2), o(3)], 0.6);
+      const p = yumus(k); if (t) alcaktan(ara(1255, 1210, p), T.CY + ara(40, -10, p), Math.PI + 0.03, ara(70, 96, p)); else alcaktan(ara(-115, -70, p), T.CY + ara(84, 40, p), ara(-0.12, -0.02, p), ara(72, 86, p)); } },
+  ], () => { if (!zorla) app.count = 1; }, 0.8);
+}
+// turnuvada finale ilk çıkış: rakip ve huyu
+function finalSahnesi(rakip, bitti) {
+  let g, vurdu; sahneAc([
+    { sure: 3.6, yazi: `Final. Karşında ${rakip.ad} var.`, gir() { g = sahneMaci([null, null, [1010, T.CY - 42, Math.PI], [1010, T.CY + 42, Math.PI]]); Audio.whistle(); }, kare(k, t, dt) {   // alçak: ikisi kalelerinin önünde bekler
+      sahneAdim(dt); if (t > 0.5 && Math.floor(t * 1.6) !== Math.floor((t - dt) * 1.6)) { app.view.heroes[2 + (Math.floor(t * 1.6) & 1)].swingA = 1; Audio.yuru(1.4); app.shake = 5; } const p = yumus(k); alcaktan(ara(640, 725, p), T.CY + ara(70, -20, p), ara(-0.16, 0.06, p), ara(44, 62, p)); } },
+    { sure: 3.6, yazi: `Huyları: ${rakip.huy}.`, gir() { g = sahneMaci([[230, T.CY + 10, 0], null, [868, T.CY - 20, Math.PI]]); gulleKoy(812, T.CY - 18); vurdu = false; }, kare(k, t, dt) {   // yakın: vuruş, sonra gülleyle senin kalene
+      const b = g.ball; vurdu = vurdu || t > 0.9; sahneAdim(dt, [null, null, { mx: 0, my: 0, hit: vurdu && b.last < 0 }], 0.8); if (b && b.last >= 0) { b.vx = Math.min(b.vx, -330); }
+      const p = dilim(t, 0.9, 1.4), bx = g.ball ? g.ball.x : 200; ustten(ara(846, Math.max(bx, 330) - 40, p), T.CY - 14, ara(250, 520, dilim(t, 0.9, 2.6)), ara(150, 300, dilim(t, 0.9, 2.6)), ara(0.14, -0.08, p)); drawField(); drawCastle(0); drawBall(); kahramanlar(); drawFx(); } },
+  ], bitti, 0.6);
+}
+// kapanış: kupa her seferinde; sıradan galibiyet ve yenilgi yalnız ilk kez. true: sahne oynuyor, sonuç paneli sonra açılır
+function kapanis(kazanan, neden, zorla) {
+  const kupa = zorla === 'kupa' || (app.mode === 'turnuva' && app.tur === 2 && kazanan === 0), g0 = app.game;
+  if (!zorla && (DEV || !['tek', 'turnuva'].includes(app.mode) || kazanan < 0 || !(kupa || Sahne.ilk('tebesir', kazanan ? 'yenilgi' : 'galibiyet')))) return false;
+  const t = 1 - kazanan, yon = t ? 0 : Math.PI, ex = t ? 1154 : 126, isaret = t ? 1 : -1, r = T.castleRect(0); let g, i, dustu; if (!kazanan) setTimeout(() => Audio.win(), 400);
+  const yikim = { sure: 3.6, yazi: t ? 'Son burç da düştü. Kırmızı kale artık toz.' : 'Kalenin son burcu da düştü.', gir() { const b = t ? 0 : Math.PI, iki = [[ex - isaret * 96, T.CY - 112, b], [ex - isaret * 90, T.CY + 108, b]]; g = sahneMaci(t ? iki : [null, null, ...iki], g0); g.paths = []; i = 1 + (g0.heroes[0].y > T.CY ? 1 : 0); g.castles[t].seg.fill(0); g.castles[t].seg[i] = 5; dustu = false; }, kare(k, s, dt) {   // alçak: son burç çöker
+    const v = app.view.heroes[t ? 0 : 2]; for (const [n, a] of [[4, 0.35], [2, 0.8]]) if (g.castles[t].seg[i] > n && s > a) { g.castles[t].seg[i] = n; v.swingA = 1; app.shake = 6; Audio.castle(false); carpma = [ex, T.castleRect(t).y + (i + 0.5) * 59]; chips(carpma[0], carpma[1], PAL.takim[t], 6); }
+    if (s > 1.25 && !dustu) { dustu = true; v.swingA = 1; burcDusur(t, i); if (kazanan) Audio.huzun(); } stepFx(dt); stepIz(g, dt); if (dustu && Math.random() < 0.3 * (1 - k)) duman(ex, T.CY + (Math.random() - 0.5) * 220, 1, Math.random() < 0.5 ? '#8d9a92' : PAL.takimKoyu[t]);
+    const p = yumus(k); alcaktan(ex - isaret * ara(350, 440, p), T.CY + ara(40, -20, p) * isaret, yon + ara(-0.1, 0.05, p), ara(56, 88, p)); } };
+  const sure = { sure: 3.6, yazi: t ? 'Süre bitti. Senin kalen daha sağlam çıktı.' : 'Süre bitti. Onların kalesi daha sağlam kaldı.', gir() { g = sahneMaci([], g0); if (kazanan) Audio.huzun(); }, kare(k, s, dt) {   // yakın: kaybeden kaleden kazanana kayar
+    stepFx(dt); const p = dilim(s, 1, 2.3); ustten(ara(t ? 1170 : 110, t ? 110 : 1170, p), T.CY - 14, 400 + Math.sin(p * Math.PI) * 420, 300, ara(0.06, -0.06, p) * isaret); drawField(); drawPaths(); drawCastle(0); drawCastle(1); drawFx(); } };
+  const kutlama = { sure: 3.8, yazi: kupa ? 'Üç rakip, üç galibiyet. Kupa senin!' : 'Sabah zili çalana kadar tahta mavilerin.', gir() {   // geniş: iki mavi tahtaya halka çizer, kamera sınıfa çekilir, gün ağarır
+    g = sahneMaci([[870, T.CY, 0], [410, T.CY, 0]], neden === 'sure' ? g0 : null); g.rocks = T.ROCKS; g.paths = []; if (neden !== 'sure') g.castles[1].seg.fill(0); for (const o of [0, 1]) g.paths.push({ team: 0, owner: o, pts: [], age: 0, live: true, kind: null }); }, kare(k, s, dt) {
+    const p = yumus(k); g.heroes.slice(0, 2).forEach((h, o) => { const a = p * 3.3 + o * Math.PI, y = g.paths[o].pts, e = y[y.length - 1]; h.x = 640 + Math.cos(a) * 230; h.y = T.CY + Math.sin(a) * 118; h.face = Math.atan2(Math.cos(a) * 118, -Math.sin(a) * 230); if (!e || T.len(h.x - e.x, h.y - e.y) > 14) { y.push({ x: h.x, y: h.y }); puff(h.x, h.y, PAL.yol, 1, 30, 0.5); Audio.chalk(); } });
+    stepFx(dt); ustten(640, ara(T.CY, 376, p), ara(540, 1420, p), ara(330, 740, p), ara(-0.08, 0, p), dilim(s, 1.4, 3.8) * 0.8); drawField(); drawPaths(); drawCastle(0); drawCastle(1); if (kupa) kupaCiz(640, T.CY, dilim(s, 0.2, 1.8)); kahramanlar(); drawFx(); } };
+  const bastan = { sure: 3.6, yazi: 'Ama elinde hâlâ tebeşir var. Baştan çiz!', gir() { g = sahneMaci([[r.x + r.w + 40, r.y + r.h, Math.PI]], null); }, kare(k, s, dt) {   // yakın: kahraman kalesini yeniden çizer
+    const p = dilim(s, 0.5, 3), h = g.heroes[0]; h.y = r.y + r.h - r.h * p; h.face = Math.PI + 0.2 + Math.sin(s * 16) * 0.25; stepFx(dt); ustten(r.x + 78, T.CY - 16, ara(300, 380, yumus(k)), ara(270, 340, yumus(k)), ara(0.09, 0, yumus(k)));
+    g.castles[0].seg.fill(0); drawField(); drawCastle(0); g.castles[0].seg.fill(T.CASTLE.segHp); kaleCiz(0, p); kahramanlar(); drawFx(); } };
+  sahneAc([neden === 'sure' ? sure : yikim, kazanan ? bastan : kutlama], () => { }, 0.6); return true;
+}
+function kupaCiz(x, y, p) {   // tebeşirle tek çizgide çizilen kupa
+  const N = [[-34, 74], [34, 74], [34, 60], [10, 52], [8, 26], [34, 10], [46, -22], [50, -66], [-50, -66], [-46, -22], [-34, 10], [-8, 26], [-10, 52], [-34, 60], [-34, 74]], K = [[[-50, -52], [-82, -50], [-80, -14], [-42, -6]], [[50, -52], [82, -50], [80, -14], [42, -6]]];
+  const n = p * (N.length - 1), m = N.slice(0, Math.floor(n) + 1), a = N[Math.floor(n)], b = N[Math.min(N.length - 1, Math.floor(n) + 1)]; m.push([ara(a[0], b[0], n % 1), ara(a[1], b[1], n % 1)]); if (p < 1) { puff(x + m[m.length - 1][0], y + m[m.length - 1][1], PAL.yol, 1, 40, 0.5); Audio.chalk(); }
+  ctx.save(); ctx.translate(x, y); if (p >= 1) { ctx.globalAlpha = 0.25; ctx.fillStyle = PAL.yol; ctx.beginPath(); N.forEach(q => ctx.lineTo(q[0], q[1])); ctx.fill(); ctx.globalAlpha = 1; for (const q of K) chalkLine(q, PAL.yol, 5, 91); text('1', 0, -28, 46, PAL.yol); } chalkLine(m, PAL.yol, 5, 90, false, 1); ctx.restore();
+}
+window.__sahne = { giris: () => girisSahnesi(() => { }), burc: t => burcSahnesi(t, true), final: i => finalSahnesi(T.TAKIMLAR[i || 7], () => { }), son: (kazanan, neden, kupa) => kapanis(kazanan, neden, kupa ? 'kupa' : true) };
+
 // ------------------------------------------------------------------ döngü
 function render() {
   ctx.drawImage(bg, 0, 0);
@@ -889,12 +1073,14 @@ function frame(now) {
   let dt = (now - last) / 1000; last = now;
   if (dt > 0.1) dt = 0.1;
   fpsT += dt; fpsN++; if (fpsT >= 0.5) { app.fps = fpsN / fpsT; fpsT = 0; fpsN = 0; }
+  if (app.screen === 'sahne' && Sahne.kare(dt)) { acc = 0; requestAnimationFrame(frame); return; }
   acc = window.Dokunmatik.dik ? 0 : acc + dt;
   const STEP = 1 / 60;
   let n = 0;
   const t0 = performance.now();
   while (acc >= STEP && n < 6) { update(STEP); acc -= STEP; n++; }
-  render();
+  if (siradaki) { const f = siradaki; siradaki = null; f(); }
+  if (app.screen !== 'sahne') render();
   if (OLC) olcKare(performance.now() - t0, dt);
   requestAnimationFrame(frame);
 }

@@ -105,3 +105,11 @@
 
 ## v0.7.2 (23.12.2026)
 - İzleme kipinden ekrana dokunarak menüye dönülür.
+
+## Ara sahneler
+- `sahne.js` ortak katman (değiştirilmez); kareler `oyun.js` içinde "ara sahneler" bölümünde, ayrı bir `T.Game` nesnesinde oynar, bitince `app` geri konur. Kameralar: `ustten` ve tahtayı yere yatıran `alcaktan`. Sahnede tuval pencereyi doldurur (`genis`), dik telefonda da.
+- Giriş ilk başlatmada bir kez, menüde "Hikâye" ile yeniden. İlk yıkılan burç, turnuva finali, ilk galibiyet ve ilk yenilgi birer kez; kupa her seferinde. Birlikte, karşı karşıya, izle ve geliştirici parametrelerinde orta ve son sahne yok.
+- Deneme kancası: `__sahne.giris()`, `.burc(takım)`, `.final(takımNo)`, `.son(kazanan, 'yikim'|'sure', kupa)`. "Görüldü" kaydı: `localStorage` `fo_sahne_tebesir_*`.
+
+## v0.8.0 (23.12.2026)
+- Kısa ara sahneler: boş sınıfta iki kale, yıkılan ilk burç, turnuva finali ve maçın iki sonu. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.

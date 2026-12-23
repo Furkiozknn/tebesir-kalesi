@@ -63,6 +63,7 @@ Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla dene
 
 ## Sürüm
 
+- `v0.8.0`: kısa ara sahneler: boş sınıfta iki kale, yıkılan ilk burç, turnuva finali ve maçın iki sonu. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
 - `v0.7.2`: izleme kipinden ekrana dokunarak menüye dönülür.
 - `v0.7.1`: öğretici bitince ekrana dokunmak tek oyunculu maçı başlatır; telefonda orada takılıp kalma düzeldi.
 - `v0.7.0`: tahtada solgun tebeşir karalamaları. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
