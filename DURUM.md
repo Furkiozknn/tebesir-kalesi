@@ -145,7 +145,7 @@
 
 23.12.2026 karakter testi ve telefon boyu denemesinden kalanlar. Hiçbiri oyunu bozmuyor; işe başlarken önce hâlâ geçerli mi bak.
 
-- Telefon, yan: kırmızı kale ve önündeki savunmacı "Vur" ile "Yol çiz" düğmelerinin altında kalıyor.
+- Telefon, yan: kırmızı kale ve önündeki savunmacı "Vur" ile "Yol çiz" düğmelerinin altında kalıyor; çentik sağdaysa duraklat düğmesi "KIRMIZI" yazısına biniyor.
 - İlk maç Kolay zorlukta başlasın (şimdi Normal); öğretici adımları en az 2-3 saniye ekranda kalsın; vuruşta kimin vurduğu belli olsun; gülleye yaklaşınca vuruş yönü çizgisi.
 - Sonuç tablosu: "çizilen yol (m)", kendi kalesine verilen hasar ve sıradaki ürüne kaç tebeşir kaldığı.
 - Anlaşılmayan yazılar: nakavt, burç, 1P, bot, "gülle 3", Rövanş.
