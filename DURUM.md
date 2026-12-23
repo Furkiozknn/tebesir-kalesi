@@ -96,3 +96,6 @@
 
 ## v0.6.1 (23.12.2026)
 - Dokunmatik menü iki sütun ve büyük; duraklatma panelinde Devam ve Ana menü düğmeleri; dik tutunca uyarı oyunu durdurur, girmeyi engellemez. Android geri tuşu oyunu duraklatır, sayfadan çıkarmaz; duraklatınca dil ve ses düğmeleri skoru örtmez, menüde sürüm yazar.
+
+## v0.7.0 (23.12.2026)
+- Tahtada solgun tebeşir karalamaları. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.

@@ -476,7 +476,17 @@ function update(dt) {
 }
 
 // ------------------------------------------------------------------ çizim: oyun
+// tahtanın köşelerindeki solgun karalamalar: Kenney, Scribble Dungeons (CC0), bkz. doku/KAYNAK.txt
+const karalama = new Image(); karalama.src = 'doku/cizimler.png';
+const KARALAMA = [[0, 300, 130, 92, -0.15], [1, 985, 650, 58, 0], [2, 985, 125, 74, 0.1], [3, 300, 650, 66, 0.2], [2, 232, 385, 60, 0.4], [7, 1048, 385, 56, 0], [4, 560, 655, 50, -0.1], [5, 720, 112, 54, 0.15], [6, 865, 290, 46, 0.5], [7, 415, 480, 44, 0.3]];   // [çizim, x, y, boy, açı]
+function drawKaralama() {
+  if (!karalama.naturalWidth) return;
+  ctx.globalAlpha = 0.17;
+  for (const [i, x, y, b, a] of KARALAMA) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.drawImage(karalama, i % 6 * 128, (i / 6 | 0) * 128, 128, 128, -b / 2, -b / 2, b, b); ctx.restore(); }
+  ctx.globalAlpha = 1;
+}
 function drawField() {
+  drawKaralama();
   // alan sınırı ve orta çizgi
   chalkRect(F.x0, F.y0, F.x1 - F.x0, F.y1 - F.y0, 'rgba(238,234,223,0.55)', 3, 11);
   ctx.setLineDash([10, 12]);
@@ -922,7 +932,7 @@ window.Dokunmatik({
   },
 });
 // dil, ses seviyesi, paylaşma
-Ortak.kur({ adres: 'https://furkiozknn.github.io/tebesir-kalesi/', menude: () => app.screen === 'menu' || app.screen === 'turnuva' || (app.screen === 'oyun' && app.paused), ust: () => app.screen === 'oyun' ? cv.getBoundingClientRect().height * 0.18 : 0,
+Ortak.kur({ adres: 'https://furkiozknn.github.io/tebesir-kalesi/', kaynak: ['Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0', 'Kenney · Scribble Dungeons · kenney-assets.itch.io · CC0'], menude: () => app.screen === 'menu' || app.screen === 'turnuva' || (app.screen === 'oyun' && app.paused), ust: () => app.screen === 'oyun' ? cv.getBoundingClientRect().height * 0.18 : 0,
   paylas: () => app.screen !== 'oyun' || !app.game || app.game.state !== 'over' || app.mode === 'izle' || app.tut ? '' : `Tebeşir Kalesi'nde maç bitti: MAVİ ${app.game.castleHp(0)} – KIRMIZI ${app.game.castleHp(1)}. Kaleni yıkabilir miyim?` });
 requestAnimationFrame(frame);
 })();

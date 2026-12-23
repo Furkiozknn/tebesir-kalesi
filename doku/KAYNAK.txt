@@ -1,0 +1,3 @@
+cizimler.png: Kenney; on iki çizim tek dosyada, dolgusu saydamlaştırıldı
+Paket: Scribble Dungeons, https://kenney-assets.itch.io/scribble-dungeons
+Lisans: CC0 (kamu malı)
