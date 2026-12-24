@@ -156,7 +156,8 @@
 - Kaya ve gülle dolgusu takılı tahtanın rengine uysun; şapkalar büyüsün; kilitli kartlarda kırmızı yazı azalsın.
 
 ## Android paketi (24.12.2026)
-- Paket adı `io.github.furkiozknn.tebesirkalesi`, v0.13.1, sürüm kodu 1. Kaynak bu deponun dışında, `D:\Claude Code\android` klasöründe; oyun dosyaları buradan kopyalanır. Kancalar: `Ortak.geri()`, `Ortak.oyunda`, `window.GIZLILIK`, `__durum()`, `__ses()`.
+- Paket adı `io.github.furkiozknn.tebesirkalesi`, v0.14.0, sürüm kodu 1. Kaynak bu deponun dışında, `D:\Claude Code\android` klasöründe; oyun dosyaları buradan kopyalanır. Kancalar: `Ortak.geri()`, `Ortak.oyunda`, `window.GIZLILIK`, `__durum()`, `__ses()`.
+- v0.14.0 paketi (24.12.2026): 0.13.1 üstüne yalnız market resimleri. Paketin içi depodaki dosyalarla bayt bayt aynı, izin yok, imza anahtarı aynı; APK 2,0 MB, AAB 2,5 MB. Bilgisayarda 0.13.1 paketinden güncelleme denendi: alınan ürünler duruyor, bütün resimler geliyor. Tablette denenmedi (şarjı azdı).
 - Tablet (Galaxy Tab A7, Android 12) denemesi v0.13.0 ile 38/38, v0.13.1 ile 38/38: temiz kurulum, uçak kipinde ilk açılış, geri tuşu, arka plan, zorla kapatma, güncelleme, döndürme, kenar kaydırması, çentik payı, büyük yazı, paylaşma, İngilizce. 20 dakikada 60 kare, 28 derece, bellek 92 MB, dışarı giden istek yok.
-- Boyut: APK 1,8 MB, AAB 2,3 MB. Web paketi 0,9 MB (`muzik` yeniden sıkıştırıldı).
+- Boyut (v0.13.1): APK 1,8 MB, AAB 2,3 MB. Web paketi 0,9 MB (`muzik` yeniden sıkıştırıldı).
 - Elde denenemeyen: gelen arama, dar ve çentikli gerçek telefon, kulaklık çıkınca ses.
