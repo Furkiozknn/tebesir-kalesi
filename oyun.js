@@ -273,7 +273,7 @@ function gorunumKur() {
 const tahtaRenk = p => `radial-gradient(circle,${p.tahtaAcik},${p.tahta} 60%,${p.tahtaKoyu})`;
 const TAHTA = { gece: { tahta: '#1f2b45', tahtaKoyu: '#141c30', tahtaAcik: '#2b3b5e' }, kara: { tahta: '#262626', tahtaKoyu: '#171717', tahtaAcik: '#363636' }, bordo: { tahta: '#40222b', tahtaKoyu: '#2a151b', tahtaAcik: '#583039' } };
 Market.kur({
-  adim: 40, seviyeAd: ['Sınıf', 'Grade'], paralar: [{ id: 'tebesir', ad: ['tebeşir', 'chalk'], renk: '#eeeadf' }, { id: 'yildiz', ad: ['yıldız', 'stars'], renk: '#f3dc6b' }],
+  adim: 40, seviyeAd: ['Sınıf', 'Grade'], paralar: [{ id: 'tebesir', ad: ['tebeşir', 'chalk'], renk: '#eeeadf', gorsel: 'market/p-tebesir.webp' }, { id: 'yildiz', ad: ['yıldız', 'stars'], renk: '#f3dc6b', gorsel: 'market/p-yildiz.webp' }],
   renk: { perde: 'rgba(10,16,14,.8)', zemin: '#1b2825', kart: 'rgba(238,234,223,.07)', cizgi: 'rgba(238,234,223,.3)', metin: '#eeeadf', vurgu: '#f3dc6b', vurguYazi: '#22332f', uyari: '#ffb09c' },
   gruplar: [{ id: 'kutu', ad: ['Kalem kutusu', 'Pencil case'], not: ['Kalıcıdır; yalnız botlara karşı çalışır. Karşı karşıya kipinde herkes eşittir.', 'Permanent; only works against bots. Versus mode stays equal.'] }, { id: 'cep', ad: ['Cebindekiler', 'In your pocket'], not: ['Maç başına her birinden en çok bir tane, yalnız botlara karşı.', 'At most one of each per match, only against bots.'] }, { id: 'yol', ad: ['Yol tebeşirleri', 'Road chalks'] }, { id: 'tahta', ad: ['Tahtalar', 'Boards'] }, { id: 'sapka', ad: ['Şapkalar', 'Hats'] }],
   nasil: ['Kaleye verdiğin her hasar 1, her nakavt 2 tebeşir verir; galibiyet 8, 14 ya da 20 ekler. Yıldız: kalenin dörtte üçü ayaktayken kazan (1), Zor rakibi yen (1), turnuvada tur atla (1), kupayı al (3). Tebeşir ve yıldız gerçek para değildir.', 'Each point of castle damage gives 1 chalk, each knockout 2; a win adds 8, 14 or 20. Stars: win with three quarters of your castle standing (1), beat a Hard rival (1), pass a tournament round (1), take the cup (3). Chalk and stars are not real money.'],
@@ -293,7 +293,7 @@ Market.kur({
     { id: 'gemi', grup: 'sapka', yer: 'sapka', ikon: 'kitap', ad: ['Kâğıt gemi', 'Paper boat'], acik: ['Defterin son yaprağından.', 'Folded from the last page.'], fiyat: [{ tebesir: 70 }], sv: [2] },
     { id: 'gunes', grup: 'sapka', kd: 'a', yer: 'sapka', ikon: 'gunes', ad: ['Güneş şapkası', 'Sun hat'], acik: ['Sarı kartondan kesilmiş.', 'Cut out of yellow card.'], fiyat: [{ tebesir: 160 }], sv: [5] },
     { id: 'kep', grup: 'sapka', kd: 'a', yer: 'sapka', ikon: 'yildiz', ad: ['Mezuniyet kepi', 'Graduation cap'], acik: ['Sekizinci sınıfı bitirenlere.', 'For those who finish eighth grade.'], fiyat: [{ yildiz: 6 }], sv: [8] },
-  ],
+  ].map(u => ({ ...u, gorsel: 'market/' + u.id + '.webp' })),   // her ürünün oyunun kendi çizimiyle resmi
   kayit: () => save.market, kaydet: writeSave, xp: () => save.toplam, cuzdan: () => ({ tebesir: save.tebesir, yildiz: save.yildiz }), ode: f => { save.tebesir -= f.tebesir || 0; save.yildiz -= f.yildiz || 0; },
   ses: t => { Audio.init(); if (t === 'al') Audio.get(); else Audio.ui(); }, degisti: gorunumKur, acildi: () => { keys.clear(); pressed.clear(); }, kapandi: () => { pressed.clear(); cv.focus({ preventScroll: true }); },
 });

@@ -141,11 +141,15 @@
 ## v0.13.1 (23.12.2026)
 - Yan tutulan telefonda maç sonundaki Menü düğmesi artık Skoru paylaş düğmesinin altında kalmaz, dik tutulan küçük telefonda başlık ayar düğmesine değmez.
 
+## v0.14.0 (24.12.2026)
+- Marketteki her ürünün artık resmi var. Kalem kutusunun, cebindekilerin, yol tebeşirlerinin, tahtaların ve şapkaların ne yaptığı okumadan anlaşılır; kilit, kademe ve stok resmin üstünde görünür.
+- Yayınlanmadı, hazır bekliyor (GitHub, itch.io ve Google Play). Resimler `market/`; üreten: `D:\Claude Code\yayin\araclar\market-gorsel.mjs`. Ürün, fiyat ve kural aynı.
+
 ## Sonraki güncelleme (liste, 24.12.2026)
 
 23.12.2026 karakter testi ve telefon boyu denemesinden kalanlar. Hiçbiri oyunu bozmuyor; işe başlarken önce hâlâ geçerli mi bak.
 
-- Telefon, yan: kırmızı kale ve önündeki savunmacı "Vur" ile "Yol çiz" düğmelerinin altında kalıyor; çentik sağdaysa duraklat düğmesi "KIRMIZI" yazısına biniyor.
+- Telefon, yan: kırmızı kale ve önündeki savunmacı "Vur" ile "Yol çiz" düğmelerinin altında kalıyor.
 - İlk maç Kolay zorlukta başlasın (şimdi Normal); öğretici adımları en az 2-3 saniye ekranda kalsın; vuruşta kimin vurduğu belli olsun; gülleye yaklaşınca vuruş yönü çizgisi.
 - Sonuç tablosu: "çizilen yol (m)", kendi kalesine verilen hasar ve sıradaki ürüne kaç tebeşir kaldığı.
 - Anlaşılmayan yazılar: nakavt, burç, 1P, bot, "gülle 3", Rövanş.
