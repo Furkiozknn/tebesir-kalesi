@@ -161,7 +161,7 @@
 - Anlaşılmayan yazılar: nakavt, burç, 1P, bot, "gülle 3", Rövanş.
 - Kaya ve gülle dolgusu takılı tahtanın rengine uysun; şapkalar büyüsün; kilitli kartlarda kırmızı yazı azalsın.
 
-## İlk dakika düzeltmeleri (25.12.2026, taslak PR, yayınlanmadı)
+## İlk dakika düzeltmeleri (25.12.2026, v0.14.2 ile yayında)
 - Yeni kayıt Kolay zorlukta başlar (`loadSave`); eski kayıtların zorluğu değişmez.
 - Öğretici: kukla telefonda yazının altında kalmıyor, sıradaki hedefin üstünde ok var (`drawHedef`), adımlar en az 2 saniye duruyor.
 - Nakavt olunca kaç saniye sonra doğacağın yazıyor (`nakavtYazi`, yalnız tek kişilik kiplerde). Öğreticiden gelen ilk maçta özel tebeşir ipucu da çıkıyor.
