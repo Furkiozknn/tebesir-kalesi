@@ -77,6 +77,7 @@ Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla dene
 
 ## Sürüm
 
+- `v0.14.1`: "Yol çiz" basılıyken Zil ya da Ateş kullanınca çizim artık yarıda kesilmez. Ses kapalıyken çalınmayan efektler bellekte birikmez. Bozulmuş bir kayıt menüyü dondurmaz.
 - `v0.14.0`: marketteki her ürünün artık resmi var. Kalem kutusunun, cebindekilerin, yol tebeşirlerinin, tahtaların ve şapkaların ne yaptığı okumadan anlaşılır; kilit, kademe ve stok resmin üstünde görünür.
 - `v0.13.1`: yan tutulan telefonda maç sonundaki Menü düğmesi artık Skoru paylaş düğmesinin altında kalmaz, dik tutulan küçük telefonda başlık ayar düğmesine değmez.
 - `v0.13.0`: ana menüde en üstte tek büyük Oyna düğmesi var, ilk açılışta bir dakikalık öğreticiyle başlar; menüde sağ ve sol ok da çalışır. İlk galibiyet en ucuz ürüne yetecek kadar tebeşir verir. Süre bitince kaybedene artık kalen yıkıldı yazmaz. Markette ürün alınca düğme yerinden oynamaz.

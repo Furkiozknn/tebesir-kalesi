@@ -145,6 +145,9 @@
 - Marketteki her ürünün artık resmi var. Kalem kutusunun, cebindekilerin, yol tebeşirlerinin, tahtaların ve şapkaların ne yaptığı okumadan anlaşılır; kilit, kademe ve stok resmin üstünde görünür.
 - GitHub ve itch.io'da yayında (24.12.2026), Google Play'e yüklenmedi. Resimler `market/`; üreten: `D:\Claude Code\yayin\araclar\market-gorsel.mjs`. Ürün, fiyat ve kural aynı.
 
+## v0.14.1 (25.12.2026)
+- "Yol çiz" basılıyken Zil ya da Ateş kullanınca çizim artık yarıda kesilmez. Ses kapalıyken çalınmayan efektler bellekte birikmez. Bozulmuş bir kayıt menüyü dondurmaz.
+
 ## Sonraki güncelleme (liste, 24.12.2026)
 
 23.12.2026 karakter testi ve telefon boyu denemesinden kalanlar. Hiçbiri oyunu bozmuyor; işe başlarken önce hâlâ geçerli mi bak.
