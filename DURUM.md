@@ -148,6 +148,9 @@
 ## v0.14.1 (25.12.2026)
 - "Yol çiz" basılıyken Zil ya da Ateş kullanınca çizim artık yarıda kesilmez. Ses kapalıyken çalınmayan efektler bellekte birikmez. Bozulmuş bir kayıt menüyü dondurmaz.
 
+## v0.14.2 (25.12.2026)
+- İlk maç artık Kolay zorlukta başlar, eski oyuncunun seçtiği zorluk değişmez. Öğreticide sıradaki hedefin üstünde ok var ve her adım okunacak kadar ekranda durur. Nakavt olunca kaç saniye sonra döneceğin yazar.
+
 ## Sonraki güncelleme (liste, 24.12.2026)
 
 23.12.2026 karakter testi ve telefon boyu denemesinden kalanlar. Hiçbiri oyunu bozmuyor; işe başlarken önce hâlâ geçerli mi bak.

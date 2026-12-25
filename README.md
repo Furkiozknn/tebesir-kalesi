@@ -77,6 +77,7 @@ Prototip. Çevrimiçi oyun yok. İki gerçek kişiyle, gerçek oyun koluyla dene
 
 ## Sürüm
 
+- `v0.14.2`: ilk maç artık Kolay zorlukta başlar, eski oyuncunun seçtiği zorluk değişmez. Öğreticide sıradaki hedefin üstünde ok var ve her adım okunacak kadar ekranda durur. Nakavt olunca kaç saniye sonra döneceğin yazar.
 - `v0.14.1`: "Yol çiz" basılıyken Zil ya da Ateş kullanınca çizim artık yarıda kesilmez. Ses kapalıyken çalınmayan efektler bellekte birikmez. Bozulmuş bir kayıt menüyü dondurmaz.
 - `v0.14.0`: marketteki her ürünün artık resmi var. Kalem kutusunun, cebindekilerin, yol tebeşirlerinin, tahtaların ve şapkaların ne yaptığı okumadan anlaşılır; kilit, kademe ve stok resmin üstünde görünür.
 - `v0.13.1`: yan tutulan telefonda maç sonundaki Menü düğmesi artık Skoru paylaş düğmesinin altında kalmaz, dik tutulan küçük telefonda başlık ayar düğmesine değmez.
