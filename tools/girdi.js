@@ -73,12 +73,12 @@ function check(c, m) { if (c) { ok++; console.log('GECTI  ' + m); } else { bad++
   check(await ev('__tk.app.game.arena') === 0 && await ev('__tk.app.tut.i') === 0, 'ogretici basladi (adim 1)');
   await down('KeyD'); await sleep(1300); await up('KeyD'); await sleep(700);
   check(await ev('__tk.app.tut.i') >= 1, 'yuruyunce adim 2');
-  await ev('__tk.app.game.heroes[0].stats.hits = 1'); await sleep(800);
+  await ev('__tk.app.game.heroes[0].stats.hits = 1'); await sleep(2200);
   check(await ev('__tk.app.tut.i') >= 2, 'vurusla adim 3');
   await down('KeyW'); await down('KeyG'); await sleep(1500); await up('KeyG'); await up('KeyW'); await sleep(700);
   check(await ev('__tk.app.tut.i') >= 3, `G ile yol cizince adim 4 (${(await ev('__tk.app.game.heroes[0].stats.inkUsed')).toFixed(0)} px)`);
-  await ev('__tk.app.game.heroes[0].stats.pathTime = 1'); await sleep(800);
-  await ev('__tk.app.game.heroes[0].stats.ballHits = 1'); await sleep(800);
+  await ev('__tk.app.game.heroes[0].stats.pathTime = 1'); await sleep(2200);
+  await ev('__tk.app.game.heroes[0].stats.ballHits = 1'); await sleep(2200);
   await ev('__tk.app.game.heroes[0].stats.castleDmg = 1'); await sleep(800);
   check(await ev('__tk.app.tut.done') === true, 'alti adim bitti');
   await tap('Enter'); await sleep(300);

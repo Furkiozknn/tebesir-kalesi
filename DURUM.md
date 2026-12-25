@@ -153,10 +153,16 @@
 23.12.2026 karakter testi ve telefon boyu denemesinden kalanlar. Hiçbiri oyunu bozmuyor; işe başlarken önce hâlâ geçerli mi bak.
 
 - Telefon, yan: kırmızı kale ve önündeki savunmacı "Vur" ile "Yol çiz" düğmelerinin altında kalıyor.
-- İlk maç Kolay zorlukta başlasın (şimdi Normal); öğretici adımları en az 2-3 saniye ekranda kalsın; vuruşta kimin vurduğu belli olsun; gülleye yaklaşınca vuruş yönü çizgisi.
+- Vuruşta kimin vurduğu belli olsun; gülleye yaklaşınca vuruş yönü çizgisi.
 - Sonuç tablosu: "çizilen yol (m)", kendi kalesine verilen hasar ve sıradaki ürüne kaç tebeşir kaldığı.
 - Anlaşılmayan yazılar: nakavt, burç, 1P, bot, "gülle 3", Rövanş.
 - Kaya ve gülle dolgusu takılı tahtanın rengine uysun; şapkalar büyüsün; kilitli kartlarda kırmızı yazı azalsın.
+
+## İlk dakika düzeltmeleri (25.12.2026, taslak PR, yayınlanmadı)
+- Yeni kayıt Kolay zorlukta başlar (`loadSave`); eski kayıtların zorluğu değişmez.
+- Öğretici: kukla telefonda yazının altında kalmıyor, sıradaki hedefin üstünde ok var (`drawHedef`), adımlar en az 2 saniye duruyor.
+- Nakavt olunca kaç saniye sonra doğacağın yazıyor (`nakavtYazi`, yalnız tek kişilik kiplerde). Öğreticiden gelen ilk maçta özel tebeşir ipucu da çıkıyor.
+- Tarayıcıda dokunma benzetimiyle (844x390 ve 390x844) ve tuşla (1280x720, İngilizce) denendi; gerçek telefonda denenmedi. `tools/girdi.js` bekleme süreleri uyarlandı ama Windows aracı olduğu için burada çalıştırılmadı.
 
 ## Android paketi (24.12.2026)
 - Paket adı `io.github.furkiozknn.tebesirkalesi`, v0.14.0, sürüm kodu 1. Kaynak bu deponun dışında, `D:\Claude Code\android` klasöründe; oyun dosyaları buradan kopyalanır. Kancalar: `Ortak.geri()`, `Ortak.oyunda`, `window.GIZLILIK`, `__durum()`, `__ses()`.

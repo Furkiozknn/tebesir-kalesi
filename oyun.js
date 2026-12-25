@@ -38,7 +38,7 @@ const params = new URLSearchParams(location.search);
 // ------------------------------------------------------------------ kayıt
 const SAVE_KEY = 'tebesir_v1';
 function loadSave() {
-  const d = { zorluk: 1, ses: true, muzik: true, oynanan: 0, galibiyet: 0, ilk: true, arena: 3 };   // arena 3 = karışık
+  const d = { zorluk: 0, ses: true, muzik: true, oynanan: 0, galibiyet: 0, ilk: true, arena: 3 };   // yeni oyuncu Kolay'da başlar; arena 3 = karışık
   try { const j = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); if (j && typeof j === 'object') Object.assign(d, j); } catch (e) { /* bozuk kayıt: varsayılan */ }
   d.zorluk = [0, 1, 2].includes(d.zorluk) ? d.zorluk : 1;
   d.arena = [0, 1, 2, 3].includes(d.arena) ? d.arena : 3;
@@ -229,7 +229,7 @@ function newGame(mode, seed) {
   if (tr) T.takimUygula(app.game, tr.rakip);
   app.tut = null;
   if (mode === 'ogretici') {             // kukla rakip ortada durur; saat işlemez
-    const d = app.game.heroes[2]; d.x = 820; d.y = T.CY - 170;
+    const d = app.game.heroes[2]; d.x = 820; d.y = T.CY - 60;
     app.tut = { i: 0, t: 0, x: app.game.heroes[0].x, y: app.game.heroes[0].y, dist: 0, done: false };
   }
   app.view = { heroes: app.game.heroes.map(() => ({ trail: [], flash: 0, swingA: 0 })), ballTrail: [] };
@@ -240,6 +240,9 @@ function newGame(mode, seed) {
     { t: 10, s: 'Yol tuşunu basılı tut: arkanda tebeşir yol kalır.' },
     { t: 17, s: 'Yol herkesi kaydırır: dostu, düşmanı, gülleyi. Çizdiğin yönde daha hızlı.' },
     { t: 24, s: 'Ortada özel tebeşir belirir: sıradaki çizgin duvar ya da ateş olur.' },
+  ] : mode === 'tek' && !save.oynanan ? [      // öğreticiden gelen ilk maç: öğreticide olmayanı söyler
+    { t: 3.5, s: 'Gülleyi karşı kaleye vur: hızlı gülle kaleyi yıkar.' },
+    { t: 14, s: 'Ortada özel tebeşir belirir: sıradaki çizgin duvar ya da ateş olur.' },
   ] : [];
   if (mode !== 'izle') { if (save.ilk) app.sel = menuNo('tek'); save.ilk = false; writeSave(); }
 }
@@ -521,11 +524,24 @@ function stepTutorial(dt) {
   g.left = T.MATCH;
   t.dist += T.len(h.x - t.x, h.y - t.y); t.x = h.x; t.y = h.y; t.t += dt;
   if (t.done) return;
-  if (TUT[t.i].ok(g, h, t) && t.t > 0.6) {
+  if (TUT[t.i].ok(g, h, t) && t.t > (t.i === 0 || t.i === TUT.length - 1 ? 0.6 : 2)) {   // her adım okunacak kadar durur
     t.i++; t.t = 0; Audio.beep(true);
     if (t.i >= TUT.length) { t.done = true; banner('HAZIRSIN!', PAL.yol, 2.5); }
   }
 }
+function drawHedef() {                  // öğreticide sıradaki hedefin üstünde zıplayan ok
+  const t = app.tut, g = app.game; if (!t || t.done || g.state !== 'play') return;
+  const d = g.heroes[2], c = T.castleRect(1);
+  const p = t.i === 1 ? (d.dead > 0 ? null : [d.x, d.y, d.r + 24]) : t.i === 4 ? (g.ball && [g.ball.x, g.ball.y, g.ball.r + 14]) : t.i === 5 ? [c.x - 34, c.y + c.h / 2, 0] : null;
+  if (!p) return;
+  ayakta(p[0], p[1], () => {
+    const y = p[1] - p[2] - 6 - Math.abs(Math.sin(app.t * 4)) * 10, k = 13 * dY;
+    ctx.fillStyle = PAL.yol; ctx.strokeStyle = PAL.tahtaKoyu; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(p[0], y); ctx.lineTo(p[0] - k, y - k * 1.3); ctx.lineTo(p[0] + k, y - k * 1.3); ctx.closePath(); ctx.stroke(); ctx.fill();
+  });
+}
+// tek kişilik kiplerde nakavt olan oyuncuya ne olduğunu ve ne zaman döneceğini söyler
+const nakavtYazi = () => { const g = app.game, h = g.heroes[0]; return (app.mode === 'tek' || app.mode === 'turnuva') && g.state === 'play' && !app.paused && h.dead > 0 ? `Nakavt oldun! ${Math.ceil(h.dead)} sn sonra kalende doğarsın.` : ''; };
 function drawTutorial() {
   const t = app.tut;
   ctx.fillStyle = 'rgba(15,25,22,0.8)'; ctx.fillRect(170, 78, 940, 64);
@@ -850,6 +866,7 @@ function drawWorld() {
   drawCastle(0); drawCastle(1);
   drawBall();
   app.game.heroes.forEach(drawHero);
+  drawHedef();
   drawFx();
 }
 function drawGame() {
@@ -862,7 +879,7 @@ function drawGame() {
   drawControlsHint();
   // ipuçları
   if (app.tut && g.state === 'play') drawTutorial();
-  const h = app.hints.find(x => x.t <= 0 && x.t > -6);
+  const nk = nakavtYazi(), h = nk ? { t: -1, s: nk } : app.hints.find(x => x.t <= 0 && x.t > -6);
   if (h && g.state === 'play') {
     const a = Math.min(1, -h.t * 3, (6 + h.t) * 2);
     ctx.globalAlpha = a; ctx.fillStyle = 'rgba(15,25,22,0.75)'; ctx.fillRect(240, 82, 800, 40); ctx.globalAlpha = 1;
@@ -1062,7 +1079,7 @@ function hudTam(g) {
   else if (app.tut && g.state === 'play' && !app.paused) {
     const t = app.tut; if (!t.done) not(Ortak.T(`Adım ${t.i + 1}/${TUT.length}`), TUT[t.i].s, 1);
     else { const w = Math.min(340, EW - 32), x = (EW - w) / 2, yy = EH / 2 - 75, e = (w - 44) / 2; kutu(x, yy, w, 150, PAL.yol); yaz('Öğretici bitti!', EW / 2, yy + 38, 24, PAL.yol, w - 40); dugme('Maça başla', x + 18, yy + 76, e, 56, () => { if (t.t > .5) newGame('tek'); }, true); dugme('Menü', x + 26 + e, yy + 76, e, 56, () => { if (t.t > .5) anaMenu(); }); }
-  } else if (g.state === 'play' && !app.paused) { const h = app.hints.find(x => x.t <= 0 && x.t > -6); if (h) not('', h.s, Math.max(0, Math.min(1, -h.t * 3, (6 + h.t) * 2))); }
+  } else if (g.state === 'play' && !app.paused) { const nk = nakavtYazi(), h = nk ? { t: -1, s: nk } : app.hints.find(x => x.t <= 0 && x.t > -6); if (h) not('', h.s, Math.max(0, Math.min(1, -h.t * 3, (6 + h.t) * 2))); }
   if (app.count > 0 && !app.paused) yaz(String(Math.ceil(app.count)), EW / 2, u + (EH - u) * .42, 96, PAL.tebesir);
   else if (app.banner && g.state !== 'over' && !(app.tut && app.tut.done)) { const b = app.banner; ctx.globalAlpha = Math.max(0, Math.min(1, b.t * 6, (b.dur - b.t) * 3)); paragraf(b.s, EW / 2, y + 22, dik ? 24 : 26, b.col, en); ctx.globalAlpha = 1; }
 }
