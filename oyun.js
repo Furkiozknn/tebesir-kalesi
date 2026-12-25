@@ -41,6 +41,7 @@ function loadSave() {
   const d = { zorluk: 1, ses: true, muzik: true, oynanan: 0, galibiyet: 0, ilk: true, arena: 3 };   // arena 3 = karışık
   try { const j = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); if (j && typeof j === 'object') Object.assign(d, j); } catch (e) { /* bozuk kayıt: varsayılan */ }
   d.zorluk = [0, 1, 2].includes(d.zorluk) ? d.zorluk : 1;
+  d.arena = [0, 1, 2, 3].includes(d.arena) ? d.arena : 3;
   d.turnuva = T.Turnuva.ac(d.turnuva); d.kupa = Math.max(0, d.kupa | 0);
   return d;
 }
@@ -68,11 +69,11 @@ const Audio = (() => {
   function apply() { if (master) master.gain.value = save.ses ? 0.5 : 0; if (mus) mus.gain.value = save.muzik ? 0.26 : 0; askida(); }
   const kayit = {};
   function cal(ad, v, hiz) {   // kayıt varsa çalar; yoksa çağıran üretilen sesi kullanır
-    const b = ac && kayit[ad]; if (!b) return false;
+    const b = ac && kayit[ad]; if (!b) return false; if (!save.ses) return true;   // ses askıdayken efektler birikmesin
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = hiz * (0.93 + Math.random() * 0.14); g.gain.value = v; s.connect(g); g.connect(master); s.start(); return true;
   }
   function noise(dur, f, q, vol, type) {
-    if (!ac) return;
+    if (!ac || !save.ses) return;
     const s = ac.createBufferSource(); s.buffer = noiseBuf;
     const fl = ac.createBiquadFilter(); fl.type = type || 'bandpass'; fl.frequency.value = f; fl.Q.value = q;
     const g = ac.createGain(); const t = ac.currentTime;
@@ -80,7 +81,7 @@ const Audio = (() => {
     s.connect(fl); fl.connect(g); g.connect(master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
   }
   function tone(f0, f1, dur, vol, type) {
-    if (!ac) return;
+    if (!ac || !save.ses) return;
     const o = ac.createOscillator(); o.type = type || 'sine';
     const g = ac.createGain(); const t = ac.currentTime;
     o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
